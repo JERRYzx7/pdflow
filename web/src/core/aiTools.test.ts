@@ -89,4 +89,48 @@ describe('executeToolCall', () => {
       executeToolCall(state, [], { name: 'set_output', arguments: { mode: 'shred' } }),
     ).toThrow()
   })
+
+  describe('add_signature', () => {
+    const imageBytes = new Uint8Array([1, 2, 3])
+
+    it('stamps the pending signature image onto each given page with the default placement', () => {
+      const state = makeState()
+
+      const result = executeToolCall(
+        state,
+        [],
+        { name: 'add_signature', arguments: { pageIds: ['a', 'b'] } },
+        { pendingSignatureImage: imageBytes },
+      )
+
+      expect(result.state.stamps).toHaveLength(2)
+      expect(result.state.stamps.map((s) => s.pageId)).toEqual(['a', 'b'])
+      for (const stamp of result.state.stamps) {
+        expect(stamp.imageBytes).toBe(imageBytes)
+        expect(stamp.x).toBeGreaterThan(0)
+        expect(stamp.y).toBeGreaterThan(0)
+      }
+    })
+
+    it('uses the given position/size when provided', () => {
+      const state = makeState()
+
+      const result = executeToolCall(
+        state,
+        [],
+        { name: 'add_signature', arguments: { pageIds: ['a'], x: 0.1, y: 0.2, width: 0.3, height: 0.1 } },
+        { pendingSignatureImage: imageBytes },
+      )
+
+      expect(result.state.stamps[0]).toMatchObject({ x: 0.1, y: 0.2, width: 0.3, height: 0.1 })
+    })
+
+    it('throws when there is no pending signature image to apply', () => {
+      const state = makeState()
+
+      expect(() =>
+        executeToolCall(state, [], { name: 'add_signature', arguments: { pageIds: ['a'] } }),
+      ).toThrow()
+    })
+  })
 })

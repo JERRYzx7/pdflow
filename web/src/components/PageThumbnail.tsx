@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent, type TouchEvent 
 import { colorForSource } from '../workbench/colors'
 import { renderPdfPageThumbnail } from '../workbench/pdfThumbnails'
 import type { WorkbenchFile } from '../workbench/types'
-import type { Page } from '../core/types'
+import type { Page, Stamp } from '../core/types'
+import { StampOverlay } from './StampOverlay'
 
 interface PageThumbnailProps {
   page: Page
@@ -12,11 +13,14 @@ interface PageThumbnailProps {
   index: number
   isSelected: boolean
   isSplitBefore: boolean
+  stamps: Stamp[]
   onSelect: (pageId: string, event: MouseEvent) => void
   onRotate: (pageId: string) => void
   onDelete: (pageId: string) => void
   onToggleSplit: (pageId: string) => void
   onRadialPress: (pageId: string, inputType: 'mouse' | 'touch', clientX: number, clientY: number) => void
+  onStampChange: (stampId: string, changes: Partial<Omit<Stamp, 'id'>>) => void
+  onStampRemove: (stampId: string) => void
 }
 
 const THUMBNAIL_WIDTH = 160
@@ -27,16 +31,20 @@ export function PageThumbnail({
   index,
   isSelected,
   isSplitBefore,
+  stamps,
   onSelect,
   onRotate,
   onDelete,
   onToggleSplit,
   onRadialPress,
+  onStampChange,
+  onStampRemove,
 }: PageThumbnailProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: page.id,
   })
   const observedRef = useRef<HTMLDivElement | null>(null)
+  const imageWrapRef = useRef<HTMLDivElement | null>(null)
   const [isVisible, setIsVisible] = useState(false)
   const [pdfThumbnailUrl, setPdfThumbnailUrl] = useState<string | null>(null)
 
@@ -106,12 +114,24 @@ export function PageThumbnail({
       <div className="page-thumb__handle" {...attributes} {...listeners} title="拖拉排序">
         ⠿
       </div>
-      <div className="page-thumb__image-wrap">
+      <div className="page-thumb__image-wrap" ref={imageWrapRef}>
         {previewSrc ? (
           <img src={previewSrc} alt={`第 ${index + 1} 頁`} style={{ transform: `rotate(${page.rotation}deg)` }} />
         ) : (
           <div className="page-thumb__placeholder">第 {index + 1} 頁</div>
         )}
+        {/* Stamps are positioned relative to the page's raw (unrotated) content, matching the export
+            engine. At rotation 0 this lines up exactly with what's shown; at other rotations this
+            thumbnail preview is a known approximation (the actual exported PDF is always correct). */}
+        {stamps.map((stamp) => (
+          <StampOverlay
+            key={stamp.id}
+            stamp={stamp}
+            containerRef={imageWrapRef}
+            onChange={(changes) => onStampChange(stamp.id, changes)}
+            onRemove={() => onStampRemove(stamp.id)}
+          />
+        ))}
       </div>
       <div className="page-thumb__footer">
         <span className="page-thumb__index">{index + 1}</span>

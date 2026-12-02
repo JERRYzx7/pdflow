@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addStamp,
   deletePages,
   movePages,
+  removeStamp,
   rotatePages,
   setOutput,
   setSplits,
+  updateStamp,
 } from './operations'
-import type { OperationListState, Page } from './types'
+import type { OperationListState, Page, Stamp } from './types'
 
 function page(id: string, sourceFileId = 'file-1', sourcePageIndex = 0): Page {
   return { id, sourceFileId, sourcePageIndex, rotation: 0 }
@@ -129,5 +132,46 @@ describe('setOutput', () => {
     const result = setOutput(state, { mode: 'split', format: 'pdf' })
 
     expect(result.output).toEqual({ mode: 'split', format: 'pdf' })
+  })
+})
+
+function stamp(id: string, pageId: string): Stamp {
+  return { id, pageId, imageBytes: new Uint8Array(), x: 0, y: 0, width: 0.2, height: 0.1 }
+}
+
+describe('addStamp', () => {
+  it('appends a new stamp', () => {
+    const state = stateWithPages(['a'])
+
+    const result = addStamp(state, stamp('stamp-1', 'a'))
+
+    expect(result.stamps).toEqual([stamp('stamp-1', 'a')])
+  })
+})
+
+describe('updateStamp', () => {
+  it('merges the given changes into the matching stamp, leaving others untouched', () => {
+    const state: OperationListState = {
+      ...stateWithPages(['a']),
+      stamps: [stamp('stamp-1', 'a'), stamp('stamp-2', 'a')],
+    }
+
+    const result = updateStamp(state, 'stamp-1', { x: 0.5, y: 0.5 })
+
+    expect(result.stamps.find((s) => s.id === 'stamp-1')).toMatchObject({ x: 0.5, y: 0.5 })
+    expect(result.stamps.find((s) => s.id === 'stamp-2')).toEqual(stamp('stamp-2', 'a'))
+  })
+})
+
+describe('removeStamp', () => {
+  it('removes the matching stamp', () => {
+    const state: OperationListState = {
+      ...stateWithPages(['a']),
+      stamps: [stamp('stamp-1', 'a'), stamp('stamp-2', 'a')],
+    }
+
+    const result = removeStamp(state, 'stamp-1')
+
+    expect(result.stamps.map((s) => s.id)).toEqual(['stamp-2'])
   })
 })

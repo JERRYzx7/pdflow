@@ -2,8 +2,17 @@ import { useCallback, useState } from 'react'
 import { exportOperationList, type ExportResult } from '../core/export'
 import { createHistory, pushState, redo as redoHistory, undo as undoHistory, type History } from '../core/history'
 import { pageFromImage, pagesFromPdf } from '../core/ingest'
-import { deletePages, movePages, rotatePages, setOutput, setSplits } from '../core/operations'
-import type { OperationListState, OutputSettings, SourceKind } from '../core/types'
+import {
+  addStamp,
+  deletePages,
+  movePages,
+  removeStamp,
+  rotatePages,
+  setOutput,
+  setSplits,
+  updateStamp,
+} from '../core/operations'
+import type { OperationListState, OutputSettings, SourceKind, Stamp } from '../core/types'
 import { toggleSplitBefore } from './splitToggle'
 import { toSourceFile, type WorkbenchFile } from './types'
 
@@ -18,6 +27,12 @@ let nextFileId = 0
 function createFileId(): string {
   nextFileId += 1
   return `file-${nextFileId}`
+}
+
+let nextStampId = 0
+function createStampId(): string {
+  nextStampId += 1
+  return `stamp-${nextStampId}`
 }
 
 export interface IncomingFile {
@@ -76,6 +91,31 @@ export function useWorkbench() {
     [applyReducer],
   )
 
+  const addStampToPage = useCallback(
+    (pageId: string, imageBytes: Uint8Array) => {
+      const stamp: Stamp = {
+        id: createStampId(),
+        pageId,
+        imageBytes,
+        x: 0.55,
+        y: 0.8,
+        width: 0.35,
+        height: 0.15,
+      }
+      applyReducer((s) => addStamp(s, stamp))
+    },
+    [applyReducer],
+  )
+  const updateStampRect = useCallback(
+    (stampId: string, changes: Partial<Omit<Stamp, 'id'>>) =>
+      applyReducer((s) => updateStamp(s, stampId, changes)),
+    [applyReducer],
+  )
+  const removeStampById = useCallback(
+    (stampId: string) => applyReducer((s) => removeStamp(s, stampId)),
+    [applyReducer],
+  )
+
   const applyState = useCallback((next: OperationListState) => applyReducer(() => next), [applyReducer])
 
   const undo = useCallback(() => setHistory(undoHistory), [])
@@ -96,6 +136,9 @@ export function useWorkbench() {
     rotate,
     toggleSplit,
     setOutputMode,
+    addStampToPage,
+    updateStampRect,
+    removeStampById,
     applyState,
     undo,
     redo,

@@ -82,6 +82,30 @@ describe('runAssistantLoop', () => {
     expect(secondCallArgs.priorToolCalls[0].result).toHaveProperty('error')
   })
 
+  it('passes the tool execution context through to add_signature', async () => {
+    const callModel: CallModel = vi
+      .fn()
+      .mockResolvedValueOnce({
+        assistantText: '',
+        toolCalls: [{ name: 'add_signature', arguments: { pageIds: ['a'] } }],
+        done: false,
+      })
+      .mockResolvedValueOnce({ assistantText: '簽好了。', toolCalls: [], done: true })
+
+    const result = await runAssistantLoop(
+      makeState(),
+      new Map(),
+      new Map(),
+      '幫我在第一頁簽名',
+      callModel,
+      8,
+      { pendingSignatureImage: new Uint8Array([1, 2, 3]) },
+    )
+
+    expect(result.finalState.stamps).toHaveLength(1)
+    expect(result.finalState.stamps[0].pageId).toBe('a')
+  })
+
   it('throws if the model keeps calling tools past the step limit', async () => {
     const callModel: CallModel = vi.fn().mockResolvedValue({
       assistantText: '',

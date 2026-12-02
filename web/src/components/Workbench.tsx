@@ -13,6 +13,7 @@ import { AssistantPanel } from './AssistantPanel'
 import { FileDropzone } from './FileDropzone'
 import { PageGrid } from './PageGrid'
 import { RadialMenu } from './RadialMenu'
+import { SignaturePanel } from './SignaturePanel'
 import { Toolbar } from './Toolbar'
 import './workbench.css'
 
@@ -21,11 +22,14 @@ export function Workbench() {
   const capabilities = useCapabilities()
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [isAssistantOpen, setIsAssistantOpen] = useState(false)
+  const [isSignatureOpen, setIsSignatureOpen] = useState(false)
+  const [pendingSignatureImage, setPendingSignatureImage] = useState<Uint8Array | null>(null)
   const wordAvailability = wordSectorAvailability(capabilities)
   const assistant = useAssistant({
     state: workbench.state,
     files: workbench.files,
     onConfirm: workbench.applyState,
+    pendingSignatureImage,
   })
 
   async function handleExport() {
@@ -71,6 +75,8 @@ export function Workbench() {
         capabilities={capabilities}
         isAssistantOpen={isAssistantOpen}
         onToggleAssistant={() => setIsAssistantOpen((open) => !open)}
+        isSignatureOpen={isSignatureOpen}
+        onToggleSignature={() => setIsSignatureOpen((open) => !open)}
       />
 
       <FileDropzone onFilesAccepted={(files) => void workbench.addFiles(files)} />
@@ -93,6 +99,8 @@ export function Workbench() {
           onRadialPress={(targetPageIds, inputType, clientX, clientY) =>
             radialMenu.startPress(inputType, clientX, clientY, targetPageIds)
           }
+          onStampChange={workbench.updateStampRect}
+          onStampRemove={workbench.removeStampById}
         />
       )}
 
@@ -104,6 +112,16 @@ export function Workbench() {
       />
 
       {isAssistantOpen && <AssistantPanel assistant={assistant} onClose={() => setIsAssistantOpen(false)} />}
+
+      {isSignatureOpen && (
+        <SignaturePanel
+          pages={workbench.state.pages}
+          pendingImage={pendingSignatureImage}
+          onPendingImageChange={setPendingSignatureImage}
+          onAddToPage={workbench.addStampToPage}
+          onClose={() => setIsSignatureOpen(false)}
+        />
+      )}
     </div>
   )
 }

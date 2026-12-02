@@ -1,4 +1,4 @@
-import { PDFDocument } from 'pdf-lib'
+import { PDFDict, PDFDocument, PDFName } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
 import { exportOperationList } from './export'
 import { createTestPdfBytes, TEST_PNG_BYTES } from './testFixtures'
@@ -110,5 +110,46 @@ describe('exportOperationList', () => {
     const secondBytes = await zip.files[files[1]].async('uint8array')
     expect(await widthsOf(firstBytes)).toEqual([100, 101])
     expect(await widthsOf(secondBytes)).toEqual([102, 103])
+  })
+
+  it('draws a stamp image onto the page it is attached to', async () => {
+    const fileA = await createTestPdfBytes([100])
+    const sources: SourceFile[] = [{ id: 'a', kind: 'pdf', bytes: fileA }]
+    const state: OperationListState = {
+      pages: [{ id: 'a-p0', sourceFileId: 'a', sourcePageIndex: 0, rotation: 0 }],
+      splitPoints: [],
+      stamps: [
+        { id: 'stamp-1', pageId: 'a-p0', imageBytes: TEST_PNG_BYTES, x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+      ],
+      output: { mode: 'merge', format: 'pdf' },
+    }
+
+    const result = await exportOperationList(state, sources)
+
+    const doc = await PDFDocument.load(result.bytes)
+    const resources = doc.getPage(0).node.Resources()
+    const xObjects = resources?.lookup(PDFName.of('XObject'))
+    expect(xObjects).toBeInstanceOf(PDFDict)
+    expect((xObjects as PDFDict).keys().length).toBeGreaterThan(0)
+  })
+
+  it('does not draw a stamp attached to a page outside the current segment', async () => {
+    const fileA = await createTestPdfBytes([100, 101])
+    const sources: SourceFile[] = [{ id: 'a', kind: 'pdf', bytes: fileA }]
+    const state: OperationListState = {
+      pages: [{ id: 'a-p0', sourceFileId: 'a', sourcePageIndex: 0, rotation: 0 }],
+      splitPoints: [],
+      stamps: [
+        { id: 'stamp-1', pageId: 'a-p1-not-included', imageBytes: TEST_PNG_BYTES, x: 0, y: 0, width: 0.2, height: 0.2 },
+      ],
+      output: { mode: 'merge', format: 'pdf' },
+    }
+
+    const result = await exportOperationList(state, sources)
+
+    const doc = await PDFDocument.load(result.bytes)
+    const resources = doc.getPage(0).node.Resources()
+    const xObjects = resources?.lookup(PDFName.of('XObject'))
+    expect(xObjects === undefined || (xObjects as PDFDict).keys().length === 0).toBe(true)
   })
 })

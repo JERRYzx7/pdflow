@@ -1,4 +1,4 @@
-import { executeToolCall, type ToolCall } from '../core/aiTools'
+import { executeToolCall, type ToolCall, type ToolExecutionContext } from '../core/aiTools'
 import { buildPageSummary, type PageSummary } from '../core/pageSummary'
 import type { OperationListState } from '../core/types'
 
@@ -31,6 +31,7 @@ export async function runAssistantLoop(
   userMessage: string,
   callModel: CallModel,
   maxSteps = DEFAULT_MAX_STEPS,
+  toolContext: ToolExecutionContext = {},
 ): Promise<AssistantLoopResult> {
   let state = initialState
   const operations: string[] = []
@@ -47,7 +48,7 @@ export async function runAssistantLoop(
     for (const call of modelStep.toolCalls) {
       const freshSummary = buildPageSummary(state, fileNamesById, textByPageId)
       try {
-        const execution = executeToolCall(state, freshSummary, call)
+        const execution = executeToolCall(state, freshSummary, call, toolContext)
         state = execution.state
         if (execution.description) operations.push(execution.description)
         priorToolCalls.push({ call, result: execution.toolResult })

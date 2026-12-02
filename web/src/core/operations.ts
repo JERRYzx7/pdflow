@@ -1,4 +1,4 @@
-import type { OperationListState, OutputSettings, Page, Rotation } from './types'
+import type { OperationListState, OutputSettings, Page, Rotation, Stamp } from './types'
 
 function normalizeRotation(rotation: number): Rotation {
   const normalized = ((rotation % 360) + 360) % 360
@@ -65,4 +65,23 @@ export function setSplits(state: OperationListState, beforePageIds: string[]): O
 
 export function setOutput(state: OperationListState, output: OutputSettings): OperationListState {
   return { ...state, output }
+}
+
+export function addStamp(state: OperationListState, stamp: Stamp): OperationListState {
+  return { ...state, stamps: [...state.stamps, stamp] }
+}
+
+export function updateStamp(
+  state: OperationListState,
+  stampId: string,
+  changes: Partial<Omit<Stamp, 'id'>>,
+): OperationListState {
+  return {
+    ...state,
+    stamps: state.stamps.map((s) => (s.id === stampId ? { ...s, ...changes } : s)),
+  }
+}
+
+export function removeStamp(state: OperationListState, stampId: string): OperationListState {
+  return { ...state, stamps: state.stamps.filter((s) => s.id !== stampId) }
 }

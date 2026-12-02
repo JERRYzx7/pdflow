@@ -16,6 +16,8 @@ interface ToolbarProps {
   capabilities: UseCapabilitiesResult
   isAssistantOpen: boolean
   onToggleAssistant: () => void
+  isSignatureOpen: boolean
+  onToggleSignature: () => void
 }
 
 function capabilitiesLabel(capabilities: UseCapabilitiesResult): string {
@@ -39,6 +41,8 @@ export function Toolbar({
   capabilities,
   isAssistantOpen,
   onToggleAssistant,
+  isSignatureOpen,
+  onToggleSignature,
 }: ToolbarProps) {
   return (
     <div className="toolbar">
@@ -83,6 +87,9 @@ export function Toolbar({
 
       <div className="toolbar__group toolbar__group--end">
         <span className="toolbar__capabilities">{capabilitiesLabel(capabilities)}</span>
+        <button type="button" className={isSignatureOpen ? 'is-active' : ''} onClick={onToggleSignature}>
+          簽名
+        </button>
         <button type="button" className={isAssistantOpen ? 'is-active' : ''} onClick={onToggleAssistant}>
           AI 助理
         </button>

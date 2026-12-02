@@ -22,6 +22,7 @@ interface UseAssistantParams {
   state: OperationListState
   files: WorkbenchFile[]
   onConfirm: (state: OperationListState) => void
+  pendingSignatureImage: Uint8Array | null
 }
 
 async function buildTextByPageId(state: OperationListState, files: WorkbenchFile[]): Promise<Map<string, string>> {
@@ -36,7 +37,7 @@ async function buildTextByPageId(state: OperationListState, files: WorkbenchFile
   return new Map(entries)
 }
 
-export function useAssistant({ state, files, onConfirm }: UseAssistantParams) {
+export function useAssistant({ state, files, onConfirm, pendingSignatureImage }: UseAssistantParams) {
   const [provider, setProvider] = useState<AiProvider>('openai')
   const [apiKey, setApiKey] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -59,7 +60,15 @@ export function useAssistant({ state, files, onConfirm }: UseAssistantParams) {
         const callModel =
           provider === 'openai' ? createOpenAiCallModel(apiKey) : createAnthropicCallModel(apiKey)
 
-        const result = await runAssistantLoop(baseState, fileNamesById, textByPageId, userMessage, callModel)
+        const result = await runAssistantLoop(
+          baseState,
+          fileNamesById,
+          textByPageId,
+          userMessage,
+          callModel,
+          undefined,
+          pendingSignatureImage ? { pendingSignatureImage } : {},
+        )
 
         setPreview({
           state: result.finalState,
@@ -72,7 +81,7 @@ export function useAssistant({ state, files, onConfirm }: UseAssistantParams) {
         setIsRunning(false)
       }
     },
-    [apiKey, provider, state, files, preview],
+    [apiKey, provider, state, files, preview, pendingSignatureImage],
   )
 
   const acceptPreview = useCallback(() => {

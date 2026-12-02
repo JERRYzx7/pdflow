@@ -15,16 +15,16 @@ pdflow/
 │     ├─ api/           對後端 /api/capabilities 的 fetch 包裝（純函式，mock fetch 測試）
 │     ├─ components/    UI 元件（工作台、縮圖、工具列、radial menu、簽名面板…）
 │     └─ ai/            BYOK 的 LLM client 包裝（OpenAI / Anthropic 瀏覽器直連，Phase 4 加入）
-├─ backend/             FastAPI（桌面版內嵌 + 網頁版用的雲端轉檔服務，Phase 5 加入）
+├─ backend/             FastAPI（桌面版內嵌 + 網頁版用的雲端轉檔服務）
 │  ├─ main.py           /api/capabilities、/api/convert/office-to-pdf、/api/convert/pdf-to-docx
 │  └─ tests/            pytest
-├─ desktop/             pywebview 啟動程式、PyInstaller spec（Phase 5 加入）
+├─ desktop/             pywebview 啟動程式、PyInstaller spec
 ├─ .github/workflows/   deploy-pages.yml、release-desktop.yml（Phase 6 加入）
 ├─ SPEC.md
 └─ CLAUDE.md
 ```
 
-Phase 1（核心引擎）、Phase 2（工作台 UI）、Phase 3（Radial menu）、Phase 4（AI 助理）已完成；`backend/`、`desktop/`、`.github/workflows/` 會在後續階段建立。結構有調整時請同步更新本檔案。
+Phase 1（核心引擎）、Phase 2（工作台 UI）、Phase 3（Radial menu）、Phase 4（AI 助理）、Phase 5（桌面版後端＋簽名）已完成；`.github/workflows/` 會在後續階段建立。結構有調整時請同步更新本檔案。
 
 ## 指令
 

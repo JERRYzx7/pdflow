@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+pdf2docx
+pymupdf
+python-multipart
+pytest
+httpx

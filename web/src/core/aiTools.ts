@@ -1,8 +1,20 @@
-import { deletePages, movePages, rotatePages, setOutput, setSplits } from './operations'
+import { addStamp, deletePages, movePages, rotatePages, setOutput, setSplits } from './operations'
 import type { PageSummary } from './pageSummary'
 import type { OperationListState, OutputSettings } from './types'
 
-export type ToolName = 'get_pages' | 'move_pages' | 'delete_pages' | 'rotate_pages' | 'set_splits' | 'set_output'
+export type ToolName =
+  | 'get_pages'
+  | 'move_pages'
+  | 'delete_pages'
+  | 'rotate_pages'
+  | 'set_splits'
+  | 'set_output'
+  | 'add_signature'
+
+export interface ToolExecutionContext {
+  /** The image currently prepared in the signature panel, if any (drawn or uploaded). */
+  pendingSignatureImage?: Uint8Array
+}
 
 export interface ToolCall {
   name: ToolName
@@ -81,6 +93,24 @@ export const AI_TOOL_SCHEMAS: ToolSchema[] = [
       required: ['mode'],
     },
   },
+  {
+    name: 'add_signature',
+    description:
+      '將使用者目前在「簽名」面板準備好的簽名圖片（手寫或上傳）蓋到指定頁面上。' +
+      '位置／大小為頁面寬高的比例（0-1，從左上角算起），省略時使用預設的右下角位置。' +
+      '若使用者尚未準備簽名圖片，呼叫會失敗，請提示使用者先在「簽名」面板建立一個。',
+    parameters: {
+      type: 'object',
+      properties: {
+        pageIds: { type: 'array', items: { type: 'string' } },
+        x: { type: 'number' },
+        y: { type: 'number' },
+        width: { type: 'number' },
+        height: { type: 'number' },
+      },
+      required: ['pageIds'],
+    },
+  },
 ]
 
 function asStringArray(value: unknown, field: string): string[] {
@@ -90,10 +120,27 @@ function asStringArray(value: unknown, field: string): string[] {
   return value
 }
 
+function optionalNumber(value: unknown, field: string, fallback: number): number {
+  if (value === undefined) return fallback
+  if (typeof value !== 'number') {
+    throw new Error(`Invalid argument "${field}": expected a number`)
+  }
+  return value
+}
+
+let nextAiStampId = 0
+function createAiStampId(): string {
+  nextAiStampId += 1
+  return `ai-stamp-${nextAiStampId}`
+}
+
+const DEFAULT_SIGNATURE_RECT = { x: 0.55, y: 0.8, width: 0.35, height: 0.15 }
+
 export function executeToolCall(
   state: OperationListState,
   pageSummary: PageSummary[],
   call: ToolCall,
+  context: ToolExecutionContext = {},
 ): ToolExecution {
   switch (call.name) {
     case 'get_pages':
@@ -153,6 +200,33 @@ export function executeToolCall(
         toolResult: { ok: true },
         state: setOutput(state, output),
         description: `輸出模式改為${mode === 'merge' ? '合併' : '拆分'}`,
+      }
+    }
+
+    case 'add_signature': {
+      const pageIds = asStringArray(call.arguments.pageIds, 'pageIds')
+      if (!context.pendingSignatureImage) {
+        throw new Error('尚未準備簽名圖片：請先在「簽名」面板手寫或上傳一個簽名，再請 AI 套用到頁面。')
+      }
+      const rect = {
+        x: optionalNumber(call.arguments.x, 'x', DEFAULT_SIGNATURE_RECT.x),
+        y: optionalNumber(call.arguments.y, 'y', DEFAULT_SIGNATURE_RECT.y),
+        width: optionalNumber(call.arguments.width, 'width', DEFAULT_SIGNATURE_RECT.width),
+        height: optionalNumber(call.arguments.height, 'height', DEFAULT_SIGNATURE_RECT.height),
+      }
+      let next = state
+      for (const pageId of pageIds) {
+        next = addStamp(next, {
+          id: createAiStampId(),
+          pageId,
+          imageBytes: context.pendingSignatureImage,
+          ...rect,
+        })
+      }
+      return {
+        toolResult: { ok: true },
+        state: next,
+        description: `在 ${pageIds.length} 頁加上簽名`,
       }
     }
   }

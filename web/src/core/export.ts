@@ -1,6 +1,7 @@
 import JSZip from 'jszip'
-import { degrees, PDFDocument } from 'pdf-lib'
-import type { OperationListState, Page, SourceFile, SplitPoint } from './types'
+import { degrees, PDFDocument, type PDFPage } from 'pdf-lib'
+import { displayRectToRawRect } from './stampGeometry'
+import type { OperationListState, Page, SourceFile, SplitPoint, Stamp } from './types'
 
 export type ExportResult = { kind: 'pdf'; bytes: Uint8Array } | { kind: 'zip'; bytes: Uint8Array }
 
@@ -27,9 +28,28 @@ async function embedImage(doc: PDFDocument, bytes: Uint8Array) {
   return isPng(bytes) ? doc.embedPng(bytes) : doc.embedJpg(bytes)
 }
 
+async function drawStampsForPage(
+  output: PDFDocument,
+  outPage: PDFPage,
+  page: Page,
+  stamps: Stamp[],
+): Promise<void> {
+  const pageStamps = stamps.filter((s) => s.pageId === page.id)
+  if (pageStamps.length === 0) return
+
+  const rawWidth = outPage.getWidth()
+  const rawHeight = outPage.getHeight()
+  for (const stamp of pageStamps) {
+    const image = await embedImage(output, stamp.imageBytes)
+    const rect = displayRectToRawRect(stamp, rawWidth, rawHeight)
+    outPage.drawImage(image, rect)
+  }
+}
+
 async function buildPdfForSegment(
   segment: Page[],
   sources: Map<string, SourceFile>,
+  stamps: Stamp[],
 ): Promise<Uint8Array> {
   const output = await PDFDocument.create()
   const sourceDocCache = new Map<string, PDFDocument>()
@@ -48,11 +68,13 @@ async function buildPdfForSegment(
       const [copied] = await output.copyPages(sourceDoc, [page.sourcePageIndex])
       copied.setRotation(degrees(page.rotation))
       output.addPage(copied)
+      await drawStampsForPage(output, copied, page, stamps)
     } else {
       const image = await embedImage(output, source.bytes)
       const outPage = output.addPage([image.width, image.height])
       outPage.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height })
       outPage.setRotation(degrees(page.rotation))
+      await drawStampsForPage(output, outPage, page, stamps)
     }
   }
 
@@ -70,13 +92,13 @@ export async function exportOperationList(
       : [state.pages]
 
   if (segments.length <= 1) {
-    const bytes = await buildPdfForSegment(segments[0] ?? [], sourceMap)
+    const bytes = await buildPdfForSegment(segments[0] ?? [], sourceMap, state.stamps)
     return { kind: 'pdf', bytes }
   }
 
   const zip = new JSZip()
   for (const [index, segment] of segments.entries()) {
-    const bytes = await buildPdfForSegment(segment, sourceMap)
+    const bytes = await buildPdfForSegment(segment, sourceMap, state.stamps)
     zip.file(`output-${index + 1}.pdf`, bytes)
   }
   const zipBytes = await zip.generateAsync({ type: 'uint8array' })

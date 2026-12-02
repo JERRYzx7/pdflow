@@ -3,7 +3,7 @@ import { rectSortingStrategy, SortableContext } from '@dnd-kit/sortable'
 import { useState, type MouseEvent } from 'react'
 import { computeRangeSelection } from '../workbench/selection'
 import type { WorkbenchFile } from '../workbench/types'
-import type { OperationListState } from '../core/types'
+import type { OperationListState, Stamp } from '../core/types'
 import { PageThumbnail } from './PageThumbnail'
 
 interface PageGridProps {
@@ -16,6 +16,8 @@ interface PageGridProps {
   onDelete: (pageIds: string[]) => void
   onToggleSplit: (pageId: string) => void
   onRadialPress: (targetPageIds: string[], inputType: 'mouse' | 'touch', clientX: number, clientY: number) => void
+  onStampChange: (stampId: string, changes: Partial<Omit<Stamp, 'id'>>) => void
+  onStampRemove: (stampId: string) => void
 }
 
 export function PageGrid({
@@ -28,6 +30,8 @@ export function PageGrid({
   onDelete,
   onToggleSplit,
   onRadialPress,
+  onStampChange,
+  onStampRemove,
 }: PageGridProps) {
   const [anchorId, setAnchorId] = useState<string | null>(null)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
@@ -81,6 +85,9 @@ export function PageGrid({
                 index={index}
                 isSelected={selectedIds.has(page.id)}
                 isSplitBefore={splitBeforeIds.has(page.id)}
+                stamps={state.stamps.filter((s) => s.pageId === page.id)}
+                onStampChange={onStampChange}
+                onStampRemove={onStampRemove}
                 onSelect={handleSelect}
                 onRotate={(pageId) => onRotate(selectedIds.has(pageId) ? Array.from(selectedIds) : [pageId])}
                 onDelete={(pageId) => onDelete(selectedIds.has(pageId) ? Array.from(selectedIds) : [pageId])}
