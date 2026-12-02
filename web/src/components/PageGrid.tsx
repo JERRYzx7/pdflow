@@ -15,6 +15,7 @@ interface PageGridProps {
   onRotate: (pageIds: string[]) => void
   onDelete: (pageIds: string[]) => void
   onToggleSplit: (pageId: string) => void
+  onRadialPress: (targetPageIds: string[], inputType: 'mouse' | 'touch', clientX: number, clientY: number) => void
 }
 
 export function PageGrid({
@@ -26,6 +27,7 @@ export function PageGrid({
   onRotate,
   onDelete,
   onToggleSplit,
+  onRadialPress,
 }: PageGridProps) {
   const [anchorId, setAnchorId] = useState<string | null>(null)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
@@ -83,6 +85,14 @@ export function PageGrid({
                 onRotate={(pageId) => onRotate(selectedIds.has(pageId) ? Array.from(selectedIds) : [pageId])}
                 onDelete={(pageId) => onDelete(selectedIds.has(pageId) ? Array.from(selectedIds) : [pageId])}
                 onToggleSplit={onToggleSplit}
+                onRadialPress={(pageId, inputType, clientX, clientY) =>
+                  onRadialPress(
+                    selectedIds.has(pageId) ? Array.from(selectedIds) : [pageId],
+                    inputType,
+                    clientX,
+                    clientY,
+                  )
+                }
               />
             )
           })}

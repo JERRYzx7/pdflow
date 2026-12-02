@@ -1,9 +1,7 @@
 import type { ExportResult } from '../core/export'
 import { exportFileInfo } from './exportFile'
 
-export function downloadExportResult(result: ExportResult): void {
-  const { filename, mimeType } = exportFileInfo(result)
-  const blob = new Blob([result.bytes as BlobPart], { type: mimeType })
+export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
@@ -11,4 +9,9 @@ export function downloadExportResult(result: ExportResult): void {
   anchor.click()
   // Revoke after the browser has had a chance to start the download.
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export function downloadExportResult(result: ExportResult): void {
+  const { filename, mimeType } = exportFileInfo(result)
+  downloadBlob(new Blob([result.bytes as BlobPart], { type: mimeType }), filename)
 }

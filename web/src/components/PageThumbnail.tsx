@@ -1,6 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type TouchEvent } from 'react'
 import { colorForSource } from '../workbench/colors'
 import { renderPdfPageThumbnail } from '../workbench/pdfThumbnails'
 import type { WorkbenchFile } from '../workbench/types'
@@ -16,6 +16,7 @@ interface PageThumbnailProps {
   onRotate: (pageId: string) => void
   onDelete: (pageId: string) => void
   onToggleSplit: (pageId: string) => void
+  onRadialPress: (pageId: string, inputType: 'mouse' | 'touch', clientX: number, clientY: number) => void
 }
 
 const THUMBNAIL_WIDTH = 160
@@ -30,6 +31,7 @@ export function PageThumbnail({
   onRotate,
   onDelete,
   onToggleSplit,
+  onRadialPress,
 }: PageThumbnailProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: page.id,
@@ -91,6 +93,15 @@ export function PageThumbnail({
         ...(isSplitBefore ? { borderLeftWidth: 8, borderLeftColor: '#ef4444' } : {}),
       }}
       onClick={(event) => onSelect(page.id, event)}
+      onContextMenu={(event) => event.preventDefault()}
+      onMouseDown={(event) => {
+        if (event.button !== 2) return
+        onRadialPress(page.id, 'mouse', event.clientX, event.clientY)
+      }}
+      onTouchStart={(event: TouchEvent) => {
+        const touch = event.touches[0]
+        if (touch) onRadialPress(page.id, 'touch', touch.clientX, touch.clientY)
+      }}
     >
       <div className="page-thumb__handle" {...attributes} {...listeners} title="拖拉排序">
         ⠿

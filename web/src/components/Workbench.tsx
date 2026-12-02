@@ -1,9 +1,16 @@
 import { useState } from 'react'
-import { downloadExportResult } from '../workbench/download'
+import { downloadBlob, downloadExportResult } from '../workbench/download'
+import { exportPagesAsImages } from '../workbench/radialImageExport'
+import { exportPagesAsPdf } from '../workbench/radialPdfExport'
+import type { RadialSector } from '../workbench/radialSectors'
+import { wordSectorAvailability } from '../workbench/radialWordAvailability'
+import { toSourceFile } from '../workbench/types'
 import { useCapabilities } from '../workbench/useCapabilities'
+import { useRadialMenu } from '../workbench/useRadialMenu'
 import { useWorkbench } from '../workbench/useWorkbench'
 import { FileDropzone } from './FileDropzone'
 import { PageGrid } from './PageGrid'
+import { RadialMenu } from './RadialMenu'
 import { Toolbar } from './Toolbar'
 import './workbench.css'
 
@@ -11,11 +18,30 @@ export function Workbench() {
   const workbench = useWorkbench()
   const capabilities = useCapabilities()
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const wordAvailability = wordSectorAvailability(capabilities)
 
   async function handleExport() {
     const result = await workbench.exportNow()
     downloadExportResult(result)
   }
+
+  async function handleRadialCommit(sector: RadialSector, targetPageIds: string[]) {
+    if (sector === 'word') return // gated by capabilities; wired up once the backend exists (Phase 5)
+
+    const targetPages = workbench.state.pages.filter((p) => targetPageIds.includes(p.id))
+    const sources = workbench.files.map(toSourceFile)
+
+    if (sector === 'pdf') {
+      downloadExportResult(await exportPagesAsPdf(targetPages, sources))
+      return
+    }
+
+    const sourceMap = new Map(sources.map((s) => [s.id, s]))
+    const result = await exportPagesAsImages(targetPages, sourceMap, sector)
+    downloadBlob(result.blob, result.filename)
+  }
+
+  const radialMenu = useRadialMenu((sector, targetPageIds) => void handleRadialCommit(sector, targetPageIds))
 
   return (
     <div className="workbench">
@@ -54,8 +80,18 @@ export function Workbench() {
             setSelectedIds(new Set())
           }}
           onToggleSplit={workbench.toggleSplit}
+          onRadialPress={(targetPageIds, inputType, clientX, clientY) =>
+            radialMenu.startPress(inputType, clientX, clientY, targetPageIds)
+          }
         />
       )}
+
+      <RadialMenu
+        view={radialMenu.view}
+        wordAvailability={wordAvailability}
+        onSelect={radialMenu.selectFromQuickMenu}
+        onDismiss={radialMenu.cancel}
+      />
     </div>
   )
 }
