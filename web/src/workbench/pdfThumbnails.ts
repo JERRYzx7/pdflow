@@ -1,0 +1,42 @@
+import * as pdfjsLib from 'pdfjs-dist'
+import type { PDFDocumentProxy } from 'pdfjs-dist'
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
+
+const documentCache = new Map<string, Promise<PDFDocumentProxy>>()
+
+function loadDocument(sourceFileId: string, bytes: Uint8Array): Promise<PDFDocumentProxy> {
+  let doc = documentCache.get(sourceFileId)
+  if (!doc) {
+    // pdf.js transfers (detaches) the buffer it's given to its worker, so hand it
+    // a copy — the original bytes are reused later for export.
+    doc = pdfjsLib.getDocument({ data: bytes.slice() }).promise
+    documentCache.set(sourceFileId, doc)
+  }
+  return doc
+}
+
+/** Renders a single PDF page to a data URL, scaled so its width matches maxWidth. */
+export async function renderPdfPageThumbnail(
+  sourceFileId: string,
+  bytes: Uint8Array,
+  sourcePageIndex: number,
+  maxWidth: number,
+): Promise<string> {
+  const doc = await loadDocument(sourceFileId, bytes)
+  const page = await doc.getPage(sourcePageIndex + 1)
+  const baseViewport = page.getViewport({ scale: 1 })
+  const viewport = page.getViewport({ scale: maxWidth / baseViewport.width })
+
+  const canvas = document.createElement('canvas')
+  canvas.width = viewport.width
+  canvas.height = viewport.height
+  const context = canvas.getContext('2d')
+  if (!context) {
+    throw new Error('Canvas 2D context unavailable')
+  }
+
+  await page.render({ canvasContext: context, viewport, canvas }).promise
+  return canvas.toDataURL()
+}

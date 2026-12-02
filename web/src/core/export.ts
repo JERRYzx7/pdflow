@@ -39,7 +39,6 @@ async function buildPdfForSegment(
     if (!source) {
       throw new Error(`Missing source file: ${page.sourceFileId}`)
     }
-
     if (source.kind === 'pdf') {
       let sourceDoc = sourceDocCache.get(source.id)
       if (!sourceDoc) {

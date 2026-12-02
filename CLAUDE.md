@@ -8,20 +8,23 @@ PDFlow 專案的開發規則。完整產品規格見 [SPEC.md](./SPEC.md)；本�
 pdflow/
 ├─ web/                 React + TS + Vite 前端（網頁版／桌面版共用同一套）
 │  └─ src/
-│     ├─ core/          操作清單（Operation List）型別、pdf-lib 匯出引擎、AI 工具定義
+│     ├─ core/          操作清單（Operation List）型別、pdf-lib 匯出引擎、ingest/export 純函式
 │     │                 純 TypeScript，不依賴 React/DOM，可單獨單元測試
-│     ├─ components/    UI 元件（工作台、縮圖、radial menu、簽名面板…）
-│     └─ ai/            BYOK 的 LLM client 包裝（OpenAI / Anthropic 瀏覽器直連）
-├─ backend/             FastAPI（僅桌面版使用）
+│     ├─ workbench/     連接 core 與 UI 的邏輯層：useWorkbench（狀態 + undo/redo）、
+│     │                 useCapabilities、PDF 縮圖渲染、選取範圍／顏色／檔案格式判斷等純函式
+│     ├─ api/           對後端 /api/capabilities 的 fetch 包裝（純函式，mock fetch 測試）
+│     ├─ components/    UI 元件（工作台、縮圖、工具列、radial menu、簽名面板…）
+│     └─ ai/            BYOK 的 LLM client 包裝（OpenAI / Anthropic 瀏覽器直連，Phase 4 加入）
+├─ backend/             FastAPI（桌面版內嵌 + 網頁版用的雲端轉檔服務，Phase 5 加入）
 │  ├─ main.py           /api/capabilities、/api/convert/office-to-pdf、/api/convert/pdf-to-docx
 │  └─ tests/            pytest
-├─ desktop/             pywebview 啟動程式、PyInstaller spec
-├─ .github/workflows/   deploy-pages.yml、release-desktop.yml
+├─ desktop/             pywebview 啟動程式、PyInstaller spec（Phase 5 加入）
+├─ .github/workflows/   deploy-pages.yml、release-desktop.yml（Phase 6 加入）
 ├─ SPEC.md
 └─ CLAUDE.md
 ```
 
-目前 repo 是空的，以上結構會在 Phase 1 建立；之後若結構有調整，請同步更新本檔案。
+Phase 1（核心引擎）、Phase 2（工作台 UI）已完成；`backend/`、`desktop/`、`.github/workflows/`、`web/src/ai/` 會在後續階段建立。結構有調整時請同步更新本檔案。
 
 ## 指令
 
