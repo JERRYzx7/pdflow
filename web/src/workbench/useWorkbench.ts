@@ -76,6 +76,8 @@ export function useWorkbench() {
     [applyReducer],
   )
 
+  const applyState = useCallback((next: OperationListState) => applyReducer(() => next), [applyReducer])
+
   const undo = useCallback(() => setHistory(undoHistory), [])
   const redo = useCallback(() => setHistory(redoHistory), [])
 
@@ -94,6 +96,7 @@ export function useWorkbench() {
     rotate,
     toggleSplit,
     setOutputMode,
+    applyState,
     undo,
     redo,
     exportNow,

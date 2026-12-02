@@ -24,7 +24,7 @@ pdflow/
 └─ CLAUDE.md
 ```
 
-Phase 1（核心引擎）、Phase 2（工作台 UI）已完成；`backend/`、`desktop/`、`.github/workflows/`、`web/src/ai/` 會在後續階段建立。結構有調整時請同步更新本檔案。
+Phase 1（核心引擎）、Phase 2（工作台 UI）、Phase 3（Radial menu）、Phase 4（AI 助理）已完成；`backend/`、`desktop/`、`.github/workflows/` 會在後續階段建立。結構有調整時請同步更新本檔案。
 
 ## 指令
 

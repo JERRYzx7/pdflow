@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAssistant } from '../ai/useAssistant'
 import { downloadBlob, downloadExportResult } from '../workbench/download'
 import { exportPagesAsImages } from '../workbench/radialImageExport'
 import { exportPagesAsPdf } from '../workbench/radialPdfExport'
@@ -8,6 +9,7 @@ import { toSourceFile } from '../workbench/types'
 import { useCapabilities } from '../workbench/useCapabilities'
 import { useRadialMenu } from '../workbench/useRadialMenu'
 import { useWorkbench } from '../workbench/useWorkbench'
+import { AssistantPanel } from './AssistantPanel'
 import { FileDropzone } from './FileDropzone'
 import { PageGrid } from './PageGrid'
 import { RadialMenu } from './RadialMenu'
@@ -18,7 +20,13 @@ export function Workbench() {
   const workbench = useWorkbench()
   const capabilities = useCapabilities()
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [isAssistantOpen, setIsAssistantOpen] = useState(false)
   const wordAvailability = wordSectorAvailability(capabilities)
+  const assistant = useAssistant({
+    state: workbench.state,
+    files: workbench.files,
+    onConfirm: workbench.applyState,
+  })
 
   async function handleExport() {
     const result = await workbench.exportNow()
@@ -61,6 +69,8 @@ export function Workbench() {
         onExport={() => void handleExport()}
         canExport={workbench.state.pages.length > 0}
         capabilities={capabilities}
+        isAssistantOpen={isAssistantOpen}
+        onToggleAssistant={() => setIsAssistantOpen((open) => !open)}
       />
 
       <FileDropzone onFilesAccepted={(files) => void workbench.addFiles(files)} />
@@ -92,6 +102,8 @@ export function Workbench() {
         onSelect={radialMenu.selectFromQuickMenu}
         onDismiss={radialMenu.cancel}
       />
+
+      {isAssistantOpen && <AssistantPanel assistant={assistant} onClose={() => setIsAssistantOpen(false)} />}
     </div>
   )
 }

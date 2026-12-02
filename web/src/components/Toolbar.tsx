@@ -14,6 +14,8 @@ interface ToolbarProps {
   onExport: () => void
   canExport: boolean
   capabilities: UseCapabilitiesResult
+  isAssistantOpen: boolean
+  onToggleAssistant: () => void
 }
 
 function capabilitiesLabel(capabilities: UseCapabilitiesResult): string {
@@ -35,6 +37,8 @@ export function Toolbar({
   onExport,
   canExport,
   capabilities,
+  isAssistantOpen,
+  onToggleAssistant,
 }: ToolbarProps) {
   return (
     <div className="toolbar">
@@ -79,6 +83,9 @@ export function Toolbar({
 
       <div className="toolbar__group toolbar__group--end">
         <span className="toolbar__capabilities">{capabilitiesLabel(capabilities)}</span>
+        <button type="button" className={isAssistantOpen ? 'is-active' : ''} onClick={onToggleAssistant}>
+          AI 助理
+        </button>
         <button type="button" className="toolbar__export" onClick={onExport} disabled={!canExport}>
           匯出
         </button>

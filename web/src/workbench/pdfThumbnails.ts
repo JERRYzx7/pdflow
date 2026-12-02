@@ -6,7 +6,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
 const documentCache = new Map<string, Promise<PDFDocumentProxy>>()
 
-function loadDocument(sourceFileId: string, bytes: Uint8Array): Promise<PDFDocumentProxy> {
+export function loadDocument(sourceFileId: string, bytes: Uint8Array): Promise<PDFDocumentProxy> {
   let doc = documentCache.get(sourceFileId)
   if (!doc) {
     // pdf.js transfers (detaches) the buffer it's given to its worker, so hand it
