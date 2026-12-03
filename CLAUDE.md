@@ -19,12 +19,15 @@ pdflow/
 │  ├─ main.py           /api/capabilities、/api/convert/office-to-pdf、/api/convert/pdf-to-docx
 │  └─ tests/            pytest
 ├─ desktop/             pywebview 啟動程式、PyInstaller spec
-├─ .github/workflows/   deploy-pages.yml、release-desktop.yml（Phase 6 加入）
+├─ .github/workflows/   deploy-pages.yml（push 到 main 建置網頁版部署到 GitHub Pages）、
+│                       release-desktop.yml（打 tag v* 在 windows-latest 打包桌面版上傳到 GitHub Releases）
 ├─ SPEC.md
 └─ CLAUDE.md
 ```
 
-Phase 1（核心引擎）、Phase 2（工作台 UI）、Phase 3（Radial menu）、Phase 4（AI 助理）、Phase 5（桌面版後端＋簽名）已完成；`.github/workflows/` 會在後續階段建立。結構有調整時請同步更新本檔案。
+Phase 1（核心引擎）、Phase 2（工作台 UI）、Phase 3（Radial menu）、Phase 4（AI 助理）、Phase 5（桌面版後端＋簽名）、
+Phase 6（網頁版／桌面版 CI/CD）已完成。雲端轉檔服務（`backend/` 部署到 Render.com 之類平台）尚未設定，
+需要使用者自行連接外部帳號才能處理。結構有調整時請同步更新本檔案。
 
 ## 指令
 

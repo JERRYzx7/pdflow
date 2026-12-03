@@ -1,0 +1,54 @@
+name: Release desktop app
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+        working-directory: web
+
+      - run: npm test
+        working-directory: web
+
+      - run: npm run typecheck
+        working-directory: web
+
+      - run: npm run build
+        working-directory: web
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install -r requirements.txt
+        working-directory: desktop
+
+      - run: pytest
+        working-directory: backend
+
+      - run: pyinstaller pdflow.spec --noconfirm
+        working-directory: desktop
+
+      - name: Zip packaged app
+        run: Compress-Archive -Path desktop/dist/pdflow/* -DestinationPath pdflow-windows.zip
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: pdflow-windows.zip
