@@ -4,9 +4,9 @@
   top: 0;
   bottom: 0;
   width: 320px;
-  background: #fff;
-  border-right: 1px solid #e2e8f0;
-  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.1);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
   z-index: 900;
@@ -18,7 +18,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border);
 }
 
 .signature-panel__header h2 {
@@ -30,7 +30,7 @@
   display: flex;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border);
 }
 
 .signature-panel__draw,
@@ -41,8 +41,8 @@
 
 .signature-panel__draw canvas {
   width: 100%;
-  border: 1px dashed #cbd5e1;
-  background: #f8fafc;
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-sunken);
   touch-action: none;
 }
 
@@ -53,14 +53,14 @@
 }
 
 .signature-panel__pending {
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--border);
 }
 
 .signature-panel__pending img {
   max-width: 100%;
   max-height: 100px;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border: 1px solid var(--border);
+  background: var(--surface-sunken);
 }
 
 .signature-panel__page-list {

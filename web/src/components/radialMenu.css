@@ -61,9 +61,9 @@
   list-style: none;
   margin: 0;
   padding: 0.25rem;
-  background: #fff;
-  border-radius: 0.5rem;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
   min-width: 160px;
   animation: radial-menu-pop 120ms ease-out;
 }
@@ -75,17 +75,18 @@
   padding: 0.5rem 0.75rem;
   border: none;
   background: none;
-  border-radius: 0.25rem;
+  color: var(--text);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 0.9rem;
 }
 
 .radial-menu__quick button:hover:not(:disabled) {
-  background: #f1f5f9;
+  background: var(--surface-sunken);
 }
 
 .radial-menu__quick button:disabled {
-  color: #9ca3af;
+  color: var(--text-muted);
   cursor: not-allowed;
 }
 

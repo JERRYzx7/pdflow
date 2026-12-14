@@ -11,6 +11,7 @@ import { useRadialMenu } from '../workbench/useRadialMenu'
 import { useWorkbench } from '../workbench/useWorkbench'
 import { AssistantPanel } from './AssistantPanel'
 import { FileDropzone } from './FileDropzone'
+import { Header } from './Header'
 import { PageGrid } from './PageGrid'
 import { RadialMenu } from './RadialMenu'
 import { SignaturePanel } from './SignaturePanel'
@@ -57,6 +58,8 @@ export function Workbench() {
 
   return (
     <div className="workbench">
+      <Header capabilities={capabilities} />
+
       <Toolbar
         canUndo={workbench.canUndo}
         canRedo={workbench.canRedo}
@@ -72,7 +75,6 @@ export function Workbench() {
         }}
         onExport={() => void handleExport()}
         canExport={workbench.state.pages.length > 0}
-        capabilities={capabilities}
         isAssistantOpen={isAssistantOpen}
         onToggleAssistant={() => setIsAssistantOpen((open) => !open)}
         isSignatureOpen={isSignatureOpen}

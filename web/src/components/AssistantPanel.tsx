@@ -67,7 +67,7 @@ export function AssistantPanel({ assistant, onClose }: AssistantPanelProps) {
             ))}
           </ul>
           <div className="assistant-panel__preview-actions">
-            <button type="button" onClick={assistant.acceptPreview}>
+            <button type="button" className="btn-primary" onClick={assistant.acceptPreview}>
               確認套用
             </button>
             <button type="button" onClick={assistant.rejectPreview}>
@@ -89,7 +89,7 @@ export function AssistantPanel({ assistant, onClose }: AssistantPanelProps) {
           }}
           placeholder="跟 AI 說你想怎麼調整這些頁面…"
         />
-        <button type="button" onClick={handleSend} disabled={assistant.isRunning || !draft.trim()}>
+        <button type="button" className="btn-primary" onClick={handleSend} disabled={assistant.isRunning || !draft.trim()}>
           送出
         </button>
       </div>

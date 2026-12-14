@@ -107,7 +107,7 @@ export function SignaturePanel({
             <button type="button" onClick={handleClearDraw}>
               清除
             </button>
-            <button type="button" onClick={handleDoneDraw}>
+            <button type="button" className="btn-primary" onClick={handleDoneDraw}>
               完成
             </button>
           </div>
