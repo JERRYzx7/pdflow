@@ -110,10 +110,11 @@ export function PageThumbnail({
         const touch = event.touches[0]
         if (touch) onRadialPress(page.id, 'touch', touch.clientX, touch.clientY)
       }}
+      {...attributes}
+      {...listeners}
+      title="拖拉排序"
     >
-      <div className="page-thumb__handle" {...attributes} {...listeners} title="拖拉排序">
-        ⠿
-      </div>
+      <div className="page-thumb__handle">⠿</div>
       <div className="page-thumb__image-wrap" ref={imageWrapRef}>
         {previewSrc ? (
           <img src={previewSrc} alt={`第 ${index + 1} 頁`} style={{ transform: `rotate(${page.rotation}deg)` }} />
