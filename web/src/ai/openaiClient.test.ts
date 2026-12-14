@@ -62,4 +62,20 @@ describe('createOpenAiCallModel', () => {
       ]),
     )
   })
+
+  it('only offers the given tool schemas to the model when a restricted set is passed', async () => {
+    createMock.mockResolvedValueOnce({ choices: [{ message: { content: '完成了。', tool_calls: [] } }] })
+
+    const callModel = createOpenAiCallModel('sk-test', undefined, [
+      { name: 'get_pages', description: '', parameters: { type: 'object', properties: {}, required: [] } },
+      { name: 'delete_pages', description: '', parameters: { type: 'object', properties: {}, required: [] } },
+    ])
+    await callModel({ pageSummary: [], userMessage: '刪掉第二頁', priorToolCalls: [] })
+
+    const requestArgs = createMock.mock.calls.at(-1)?.[0]
+    expect(requestArgs.tools.map((t: { function: { name: string } }) => t.function.name)).toEqual([
+      'get_pages',
+      'delete_pages',
+    ])
+  })
 })

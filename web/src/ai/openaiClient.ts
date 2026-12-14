@@ -1,5 +1,5 @@
 import OpenAI from 'openai'
-import { AI_TOOL_SCHEMAS, type ToolName } from '../core/aiTools'
+import { AI_TOOL_SCHEMAS, type ToolSchema, type ToolName } from '../core/aiTools'
 import type { CallModel, CallModelParams, ModelStep } from './assistantLoop'
 
 const SYSTEM_PROMPT =
@@ -8,8 +8,8 @@ const SYSTEM_PROMPT =
 
 export const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini'
 
-function toOpenAiTools(): OpenAI.Chat.ChatCompletionTool[] {
-  return AI_TOOL_SCHEMAS.map((schema) => ({
+function toOpenAiTools(toolSchemas: ToolSchema[]): OpenAI.Chat.ChatCompletionTool[] {
+  return toolSchemas.map((schema) => ({
     type: 'function',
     function: { name: schema.name, description: schema.description, parameters: schema.parameters },
   }))
@@ -40,14 +40,18 @@ function buildMessages(params: CallModelParams): OpenAI.Chat.ChatCompletionMessa
   return messages
 }
 
-export function createOpenAiCallModel(apiKey: string, model: string = DEFAULT_OPENAI_MODEL): CallModel {
+export function createOpenAiCallModel(
+  apiKey: string,
+  model: string = DEFAULT_OPENAI_MODEL,
+  toolSchemas: ToolSchema[] = AI_TOOL_SCHEMAS,
+): CallModel {
   const client = new OpenAI({ apiKey, dangerouslyAllowBrowser: true })
 
   return async (params: CallModelParams): Promise<ModelStep> => {
     const response = await client.chat.completions.create({
       model,
       messages: buildMessages(params),
-      tools: toOpenAiTools(),
+      tools: toOpenAiTools(toolSchemas),
     })
 
     const message = response.choices[0]?.message

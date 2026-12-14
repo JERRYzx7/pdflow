@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react'
 import type { OperationListState } from '../core/types'
 import { extractPageText } from '../workbench/extractPageText'
+import { isDesktopRuntime } from '../workbench/runtimeMode'
 import type { WorkbenchFile } from '../workbench/types'
 import { createAnthropicCallModel } from './anthropicClient'
+import { resolveAssistantRuntimeConfig } from './assistantRuntimeConfig'
 import { runAssistantLoop } from './assistantLoop'
 import { createOpenAiCallModel } from './openaiClient'
 
@@ -57,8 +59,11 @@ export function useAssistant({ state, files, onConfirm, pendingSignatureImage }:
         const baseState = preview?.state ?? state
         const fileNamesById = new Map(files.map((f) => [f.id, f.name]))
         const textByPageId = await buildTextByPageId(baseState, files)
+        const { toolSchemas, maxSteps, maxToolCalls } = resolveAssistantRuntimeConfig(isDesktopRuntime())
         const callModel =
-          provider === 'openai' ? createOpenAiCallModel(apiKey) : createAnthropicCallModel(apiKey)
+          provider === 'openai'
+            ? createOpenAiCallModel(apiKey, undefined, toolSchemas)
+            : createAnthropicCallModel(apiKey, undefined, toolSchemas)
 
         const result = await runAssistantLoop(
           baseState,
@@ -66,8 +71,9 @@ export function useAssistant({ state, files, onConfirm, pendingSignatureImage }:
           textByPageId,
           userMessage,
           callModel,
-          undefined,
+          maxSteps,
           pendingSignatureImage ? { pendingSignatureImage } : {},
+          maxToolCalls,
         )
 
         setPreview({

@@ -55,4 +55,17 @@ describe('createAnthropicCallModel', () => {
       ]),
     )
   })
+
+  it('only offers the given tool schemas to the model when a restricted set is passed', async () => {
+    createMock.mockResolvedValueOnce({ content: [{ type: 'text', text: '完成了。' }] })
+
+    const callModel = createAnthropicCallModel('sk-ant-test', undefined, [
+      { name: 'get_pages', description: '', parameters: { type: 'object', properties: {}, required: [] } },
+      { name: 'delete_pages', description: '', parameters: { type: 'object', properties: {}, required: [] } },
+    ])
+    await callModel({ pageSummary: [], userMessage: '刪掉第二頁', priorToolCalls: [] })
+
+    const requestArgs = createMock.mock.calls.at(-1)?.[0]
+    expect(requestArgs.tools.map((t: { name: string }) => t.name)).toEqual(['get_pages', 'delete_pages'])
+  })
 })

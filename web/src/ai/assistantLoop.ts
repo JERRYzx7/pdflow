@@ -32,10 +32,12 @@ export async function runAssistantLoop(
   callModel: CallModel,
   maxSteps = DEFAULT_MAX_STEPS,
   toolContext: ToolExecutionContext = {},
+  maxToolCalls = Infinity,
 ): Promise<AssistantLoopResult> {
   let state = initialState
   const operations: string[] = []
   const priorToolCalls: { call: ToolCall; result: unknown }[] = []
+  let executedToolCalls = 0
 
   for (let step = 0; step < maxSteps; step++) {
     const pageSummary = buildPageSummary(state, fileNamesById, textByPageId)
@@ -54,6 +56,10 @@ export async function runAssistantLoop(
         priorToolCalls.push({ call, result: execution.toolResult })
       } catch (err) {
         priorToolCalls.push({ call, result: { error: err instanceof Error ? err.message : String(err) } })
+      }
+      executedToolCalls++
+      if (executedToolCalls >= maxToolCalls) {
+        return { finalState: state, operations, assistantText: modelStep.assistantText }
       }
     }
   }

@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
-import { AI_TOOL_SCHEMAS, type ToolName } from '../core/aiTools'
+import { AI_TOOL_SCHEMAS, type ToolSchema, type ToolName } from '../core/aiTools'
 import type { CallModel, CallModelParams, ModelStep } from './assistantLoop'
 
 const SYSTEM_PROMPT =
@@ -8,8 +8,8 @@ const SYSTEM_PROMPT =
 
 export const DEFAULT_ANTHROPIC_MODEL = 'claude-haiku-5-5'
 
-function toAnthropicTools(): Anthropic.Tool[] {
-  return AI_TOOL_SCHEMAS.map((schema) => ({
+function toAnthropicTools(toolSchemas: ToolSchema[]): Anthropic.Tool[] {
+  return toolSchemas.map((schema) => ({
     name: schema.name,
     description: schema.description,
     input_schema: schema.parameters as Anthropic.Tool['input_schema'],
@@ -34,7 +34,11 @@ function buildMessages(params: CallModelParams): Anthropic.MessageParam[] {
   return messages
 }
 
-export function createAnthropicCallModel(apiKey: string, model: string = DEFAULT_ANTHROPIC_MODEL): CallModel {
+export function createAnthropicCallModel(
+  apiKey: string,
+  model: string = DEFAULT_ANTHROPIC_MODEL,
+  toolSchemas: ToolSchema[] = AI_TOOL_SCHEMAS,
+): CallModel {
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true })
 
   return async (params: CallModelParams): Promise<ModelStep> => {
@@ -42,7 +46,7 @@ export function createAnthropicCallModel(apiKey: string, model: string = DEFAULT
       model,
       max_tokens: 1024,
       system: SYSTEM_PROMPT,
-      tools: toAnthropicTools(),
+      tools: toAnthropicTools(toolSchemas),
       messages: buildMessages(params),
     })
 

@@ -117,4 +117,30 @@ describe('runAssistantLoop', () => {
       runAssistantLoop(makeState(), new Map(), new Map(), '一直轉', callModel, 2),
     ).rejects.toThrow()
   })
+
+  it('stops after maxToolCalls even if the model proposed more tool calls in the same step', async () => {
+    const callModel: CallModel = vi.fn().mockResolvedValueOnce({
+      assistantText: '這兩步都做完了。',
+      toolCalls: [
+        { id: '1', name: 'delete_pages', arguments: { pageIds: ['b'] } },
+        { id: '2', name: 'rotate_pages', arguments: { pageIds: ['a'], by: 90 } },
+      ],
+      done: false,
+    })
+
+    const result = await runAssistantLoop(
+      makeState(),
+      new Map(),
+      new Map(),
+      '刪掉第二頁然後轉正第一頁',
+      callModel,
+      8,
+      {},
+      1,
+    )
+
+    expect(result.operations).toEqual(['刪除 1 頁'])
+    expect(result.finalState.pages.find((p) => p.id === 'a')?.rotation).toBe(0)
+    expect(callModel).toHaveBeenCalledTimes(1)
+  })
 })
