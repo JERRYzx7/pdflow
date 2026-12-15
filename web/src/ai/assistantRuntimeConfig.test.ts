@@ -11,11 +11,11 @@ describe('resolveAssistantRuntimeConfig', () => {
     expect(config.maxToolCalls).toBe(Infinity)
   })
 
-  it('restricts the web build to one confirmable operation drawn from a narrowed tool set', () => {
+  it('gives the web build the full tool set and a bounded multi-step loop', () => {
     const config = resolveAssistantRuntimeConfig(false)
 
-    expect(config.toolSchemas.map((s) => s.name).sort()).toEqual(['delete_pages', 'get_pages', 'set_output'])
-    expect(config.maxSteps).toBe(1)
-    expect(config.maxToolCalls).toBe(1)
+    expect(config.toolSchemas).toEqual(AI_TOOL_SCHEMAS)
+    expect(config.maxSteps).toBe(6)
+    expect(config.maxToolCalls).toBe(6)
   })
 })
