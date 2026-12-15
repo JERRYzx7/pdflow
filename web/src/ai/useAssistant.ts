@@ -3,13 +3,42 @@ import type { OperationListState } from '../core/types'
 import { extractPageText } from '../workbench/extractPageText'
 import { isDesktopRuntime } from '../workbench/runtimeMode'
 import type { WorkbenchFile } from '../workbench/types'
-import { createAnthropicCallModel } from './anthropicClient'
-import { createGeminiCallModel } from './geminiClient'
+import { createAnthropicCallModel, DEFAULT_ANTHROPIC_MODEL } from './anthropicClient'
+import { createGeminiCallModel, DEFAULT_GEMINI_MODEL } from './geminiClient'
 import { resolveAssistantRuntimeConfig } from './assistantRuntimeConfig'
 import { runAssistantLoop } from './assistantLoop'
-import { createOpenAiCallModel } from './openaiClient'
+import { createOpenAiCallModel, DEFAULT_OPENAI_MODEL } from './openaiClient'
 
 export type AiProvider = 'openai' | 'anthropic' | 'gemini'
+
+export interface ModelOption {
+  value: string
+  label: string
+}
+
+export const MODEL_OPTIONS: Record<AiProvider, ModelOption[]> = {
+  openai: [
+    { value: DEFAULT_OPENAI_MODEL, label: 'GPT-4o mini（快速／便宜）' },
+    { value: 'gpt-4o', label: 'GPT-4o（較強）' },
+    { value: 'gpt-4.1-mini', label: 'GPT-4.1 mini' },
+  ],
+  anthropic: [
+    { value: DEFAULT_ANTHROPIC_MODEL, label: 'Claude Haiku 5.5（快速／便宜）' },
+    { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5（平衡）' },
+    { value: 'claude-opus-5-5', label: 'Claude Opus 5.5（最強）' },
+  ],
+  gemini: [
+    { value: DEFAULT_GEMINI_MODEL, label: 'Gemini 2.5 Flash（快速／便宜）' },
+    { value: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro（較強）' },
+    { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite（最快）' },
+  ],
+}
+
+const DEFAULT_MODEL_BY_PROVIDER: Record<AiProvider, string> = {
+  openai: DEFAULT_OPENAI_MODEL,
+  anthropic: DEFAULT_ANTHROPIC_MODEL,
+  gemini: DEFAULT_GEMINI_MODEL,
+}
 
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'error'
@@ -41,11 +70,17 @@ async function buildTextByPageId(state: OperationListState, files: WorkbenchFile
 }
 
 export function useAssistant({ state, files, onConfirm, pendingSignatureImage }: UseAssistantParams) {
-  const [provider, setProvider] = useState<AiProvider>('openai')
+  const [provider, setProviderState] = useState<AiProvider>('openai')
+  const [model, setModel] = useState(DEFAULT_MODEL_BY_PROVIDER.openai)
   const [apiKey, setApiKey] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [preview, setPreview] = useState<AssistantPreview | null>(null)
   const [isRunning, setIsRunning] = useState(false)
+
+  const setProvider = useCallback((next: AiProvider) => {
+    setProviderState(next)
+    setModel(DEFAULT_MODEL_BY_PROVIDER[next])
+  }, [])
 
   const sendMessage = useCallback(
     async (userMessage: string) => {
@@ -63,10 +98,10 @@ export function useAssistant({ state, files, onConfirm, pendingSignatureImage }:
         const { toolSchemas, maxSteps, maxToolCalls } = resolveAssistantRuntimeConfig(isDesktopRuntime())
         const callModel =
           provider === 'openai'
-            ? createOpenAiCallModel(apiKey, undefined, toolSchemas)
+            ? createOpenAiCallModel(apiKey, model, toolSchemas)
             : provider === 'anthropic'
-              ? createAnthropicCallModel(apiKey, undefined, toolSchemas)
-              : createGeminiCallModel(apiKey, undefined, toolSchemas)
+              ? createAnthropicCallModel(apiKey, model, toolSchemas)
+              : createGeminiCallModel(apiKey, model, toolSchemas)
 
         const result = await runAssistantLoop(
           baseState,
@@ -90,7 +125,7 @@ export function useAssistant({ state, files, onConfirm, pendingSignatureImage }:
         setIsRunning(false)
       }
     },
-    [apiKey, provider, state, files, preview, pendingSignatureImage],
+    [apiKey, provider, model, state, files, preview, pendingSignatureImage],
   )
 
   const acceptPreview = useCallback(() => {
@@ -104,6 +139,8 @@ export function useAssistant({ state, files, onConfirm, pendingSignatureImage }:
   return {
     provider,
     setProvider,
+    model,
+    setModel,
     apiKey,
     setApiKey,
     messages,

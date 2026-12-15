@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { AiProvider, useAssistant } from '../ai/useAssistant'
+import { MODEL_OPTIONS, type AiProvider, type useAssistant } from '../ai/useAssistant'
 import './assistantPanel.css'
 
 interface AssistantPanelProps {
@@ -36,6 +36,16 @@ export function AssistantPanel({ assistant, onClose }: AssistantPanelProps) {
             <option value="openai">OpenAI</option>
             <option value="anthropic">Anthropic</option>
             <option value="gemini">Gemini</option>
+          </select>
+        </label>
+        <label>
+          模型
+          <select value={assistant.model} onChange={(event) => assistant.setModel(event.target.value)}>
+            {MODEL_OPTIONS[assistant.provider].map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </label>
         <label>
