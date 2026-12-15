@@ -9,6 +9,11 @@ vi.mock('openai', () => ({ default: vi.fn() }))
 vi.mock('@anthropic-ai/sdk', () => ({ default: vi.fn() }))
 vi.mock('@google/genai', () => ({ GoogleGenAI: vi.fn() }))
 
+// extractPageText pulls in pdfjs-dist, whose bundled code reads the global Iterator
+// (e.g. Iterator.prototype.join) with no existence guard; that's a Node >=22 global,
+// so loading it for real under Node 20 throws. Not needed for this pure-function test.
+vi.mock('../workbench/extractPageText', () => ({ extractPageText: vi.fn() }))
+
 const { resolveAssistantReply } = await import('./useAssistant')
 
 function makeState(): OperationListState {
