@@ -1,10 +1,14 @@
 .page-preview-panel {
-  position: relative;
-  flex: 0 0 auto;
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 900;
+  overflow-y: auto;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: var(--shadow-lg);
   padding: 0.75rem;
   display: flex;
   flex-direction: column;

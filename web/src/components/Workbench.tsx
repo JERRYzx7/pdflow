@@ -113,20 +113,6 @@ export function Workbench() {
         <p className="workbench__empty">還沒有任何頁面，上傳檔案開始。</p>
       ) : (
         <div className="workbench__main">
-          {isPreviewOpen && (
-            <PagePreviewPanel
-              key={previewPage?.id ?? 'none'}
-              width={previewWidth}
-              onResize={(next) => setPreviewWidth(Math.min(Math.max(next, 280), 700))}
-              page={previewPage}
-              file={previewFile}
-              stamps={previewPage ? workbench.state.stamps.filter((s) => s.pageId === previewPage.id) : []}
-              onStampChange={workbench.updateStampRect}
-              onStampRemove={workbench.removeStampById}
-              onTextDrop={(pageId, imageBytes, rect) => workbench.addStampToPage(pageId, imageBytes, rect)}
-              onBrushDrop={(pageId, imageBytes, rect) => workbench.addStampToPage(pageId, imageBytes, rect)}
-            />
-          )}
           <PageGrid
             state={workbench.state}
             files={workbench.files}
@@ -156,6 +142,21 @@ export function Workbench() {
         onSelect={radialMenu.selectFromQuickMenu}
         onDismiss={radialMenu.cancel}
       />
+
+      {isPreviewOpen && workbench.state.pages.length > 0 && (
+        <PagePreviewPanel
+          key={previewPage?.id ?? 'none'}
+          width={previewWidth}
+          onResize={(next) => setPreviewWidth(Math.min(Math.max(next, 280), 700))}
+          page={previewPage}
+          file={previewFile}
+          stamps={previewPage ? workbench.state.stamps.filter((s) => s.pageId === previewPage.id) : []}
+          onStampChange={workbench.updateStampRect}
+          onStampRemove={workbench.removeStampById}
+          onTextDrop={(pageId, imageBytes, rect) => workbench.addStampToPage(pageId, imageBytes, rect)}
+          onBrushDrop={(pageId, imageBytes, rect) => workbench.addStampToPage(pageId, imageBytes, rect)}
+        />
+      )}
 
       {isAssistantOpen && <AssistantPanel assistant={assistant} onClose={() => setIsAssistantOpen(false)} />}
 
