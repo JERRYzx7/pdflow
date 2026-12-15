@@ -1,7 +1,15 @@
-import { describe, expect, it } from 'vitest'
-import { resolveAssistantReply } from './useAssistant'
+import { describe, expect, it, vi } from 'vitest'
 import type { AssistantLoopResult } from './assistantLoop'
 import type { OperationListState } from '../core/types'
+
+// useAssistant.ts imports all three AI SDK clients; openai and @google/genai require
+// Node >=22 at import time, which CI (Node 20) doesn't satisfy, so they're mocked here
+// the same way their own client test files do.
+vi.mock('openai', () => ({ default: vi.fn() }))
+vi.mock('@anthropic-ai/sdk', () => ({ default: vi.fn() }))
+vi.mock('@google/genai', () => ({ GoogleGenAI: vi.fn() }))
+
+const { resolveAssistantReply } = await import('./useAssistant')
 
 function makeState(): OperationListState {
   return { pages: [], splitPoints: [], stamps: [], output: { mode: 'merge', format: 'pdf' } }
