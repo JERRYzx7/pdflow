@@ -35,6 +35,7 @@ export function AssistantPanel({ assistant, onClose }: AssistantPanelProps) {
           >
             <option value="openai">OpenAI</option>
             <option value="anthropic">Anthropic</option>
+            <option value="gemini">Gemini</option>
           </select>
         </label>
         <label>

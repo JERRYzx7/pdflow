@@ -4,11 +4,12 @@ import { extractPageText } from '../workbench/extractPageText'
 import { isDesktopRuntime } from '../workbench/runtimeMode'
 import type { WorkbenchFile } from '../workbench/types'
 import { createAnthropicCallModel } from './anthropicClient'
+import { createGeminiCallModel } from './geminiClient'
 import { resolveAssistantRuntimeConfig } from './assistantRuntimeConfig'
 import { runAssistantLoop } from './assistantLoop'
 import { createOpenAiCallModel } from './openaiClient'
 
-export type AiProvider = 'openai' | 'anthropic'
+export type AiProvider = 'openai' | 'anthropic' | 'gemini'
 
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'error'
@@ -63,7 +64,9 @@ export function useAssistant({ state, files, onConfirm, pendingSignatureImage }:
         const callModel =
           provider === 'openai'
             ? createOpenAiCallModel(apiKey, undefined, toolSchemas)
-            : createAnthropicCallModel(apiKey, undefined, toolSchemas)
+            : provider === 'anthropic'
+              ? createAnthropicCallModel(apiKey, undefined, toolSchemas)
+              : createGeminiCallModel(apiKey, undefined, toolSchemas)
 
         const result = await runAssistantLoop(
           baseState,
