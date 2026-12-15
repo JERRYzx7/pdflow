@@ -15,6 +15,8 @@ const TEXT_SIZE_OPTIONS = [12, 16, 20, 28, 36, 48]
 interface PendingTextDrop {
   clientX: number
   clientY: number
+  left: number
+  top: number
 }
 
 interface PagePreviewPanelProps {
@@ -47,6 +49,7 @@ export function PagePreviewPanel({
   const [textSize, setTextSize] = useState(20)
   const [textColor, setTextColor] = useState('#000000')
   const [isBrushMode, setIsBrushMode] = useState(false)
+  const [brushCanvasSize, setBrushCanvasSize] = useState({ width: 0, height: 0 })
 
   useEffect(() => {
     if (!isBrushMode || !brushCanvasRef.current) return
@@ -108,9 +111,15 @@ export function PagePreviewPanel({
       onSignatureDrop(page.id, rect)
     } else if (tool === 'text') {
       setIsBrushMode(false)
-      setPendingTextDrop({ clientX: event.clientX, clientY: event.clientY })
+      setPendingTextDrop({
+        clientX: event.clientX,
+        clientY: event.clientY,
+        left: event.clientX - container.left,
+        top: event.clientY - container.top,
+      })
     } else if (tool === 'brush') {
       setPendingTextDrop(null)
+      setBrushCanvasSize({ width: container.width, height: container.height })
       setIsBrushMode(true)
     }
   }
@@ -219,8 +228,8 @@ export function PagePreviewPanel({
           <div
             className="page-preview-panel__text-form"
             style={{
-              left: pendingTextDrop.clientX - (imageWrapRef.current?.getBoundingClientRect().left ?? 0),
-              top: pendingTextDrop.clientY - (imageWrapRef.current?.getBoundingClientRect().top ?? 0),
+              left: pendingTextDrop.left,
+              top: pendingTextDrop.top,
             }}
           >
             <input
@@ -251,8 +260,8 @@ export function PagePreviewPanel({
             <canvas
               ref={brushCanvasRef}
               className="page-preview-panel__brush-canvas"
-              width={imageWrapRef.current?.getBoundingClientRect().width ?? 0}
-              height={imageWrapRef.current?.getBoundingClientRect().height ?? 0}
+              width={brushCanvasSize.width}
+              height={brushCanvasSize.height}
             />
             <div className="page-preview-panel__brush-controls">
               <button type="button" onClick={handleBrushClear}>
