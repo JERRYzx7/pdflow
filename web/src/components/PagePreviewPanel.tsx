@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import SignaturePad from 'signature_pad'
 import { findAlphaBoundingBox } from '../workbench/alphaBounds'
 import { computeDropRect, type FractionRect } from '../workbench/dropPosition'
@@ -10,7 +10,6 @@ import { StampOverlay } from './StampOverlay'
 import './pagePreviewPanel.css'
 
 const PREVIEW_WIDTH = 420
-const SIGNATURE_DROP_SIZE = { width: 180, height: 70 }
 const TEXT_SIZE_OPTIONS = [12, 16, 20, 28, 36, 48]
 
 interface PendingTextDrop {
@@ -26,7 +25,6 @@ interface PagePreviewPanelProps {
   stamps: Stamp[]
   onStampChange: (stampId: string, changes: Partial<Omit<Stamp, 'id'>>) => void
   onStampRemove: (stampId: string) => void
-  onSignatureDrop: (pageId: string, rect: FractionRect) => void
   onTextDrop: (pageId: string, imageBytes: Uint8Array, rect: FractionRect) => void
   onBrushDrop: (pageId: string, imageBytes: Uint8Array, rect: FractionRect) => void
 }
@@ -39,7 +37,6 @@ export function PagePreviewPanel({
   stamps,
   onStampChange,
   onStampRemove,
-  onSignatureDrop,
   onTextDrop,
   onBrushDrop,
 }: PagePreviewPanelProps) {
@@ -134,25 +131,6 @@ export function PagePreviewPanel({
   }
 
   const previewSrc = file.kind === 'pdf' ? pdfThumbnailUrl : imageObjectUrl
-
-  function handleDragOver(event: DragEvent<HTMLDivElement>) {
-    event.preventDefault()
-  }
-
-  function handleDrop(event: DragEvent<HTMLDivElement>) {
-    event.preventDefault()
-    if (!page) return
-    const tool = event.dataTransfer.getData('text/plain')
-    const container = imageWrapRef.current?.getBoundingClientRect()
-    if (!container) return
-
-    if (tool === 'signature') {
-      setPendingTextDrop(null)
-      setIsBrushMode(false)
-      const rect = computeDropRect(event.clientX, event.clientY, container, SIGNATURE_DROP_SIZE)
-      onSignatureDrop(page.id, rect)
-    }
-  }
 
   function handleTextStart() {
     const container = imageWrapRef.current?.getBoundingClientRect()
@@ -255,24 +233,11 @@ export function PagePreviewPanel({
         <button type="button" onClick={handleTextStart} title="點一下在這頁插入文字">
           T
         </button>
-        <button
-          type="button"
-          draggable
-          onDragStart={(event) => event.dataTransfer.setData('text/plain', 'signature')}
-          title="拖曳到預覽上放置簽名"
-        >
-          簽名
-        </button>
         <button type="button" onClick={handleBrushStart} title="點一下在這頁手繪">
           ✏
         </button>
       </div>
-      <div
-        className="page-preview-panel__image-wrap"
-        ref={imageWrapRef}
-        onDragOver={handleDragOver}
-        onDrop={handleDrop}
-      >
+      <div className="page-preview-panel__image-wrap" ref={imageWrapRef}>
         {previewSrc ? (
           <img src={previewSrc} alt="放大預覽" style={{ transform: `rotate(${page.rotation}deg)` }} />
         ) : (

@@ -7,6 +7,8 @@ interface SignaturePanelProps {
   pendingImage: Uint8Array | null
   onPendingImageChange: (imageBytes: Uint8Array | null) => void
   onComplete: (imageBytes: Uint8Array) => void
+  canPlaceOnCurrentPage: boolean
+  onPlaceOnCurrentPage: () => void
   onClose: () => void
 }
 
@@ -16,7 +18,14 @@ async function fileToBytes(file: File): Promise<Uint8Array> {
   return new Uint8Array(await file.arrayBuffer())
 }
 
-export function SignaturePanel({ pendingImage, onPendingImageChange, onComplete, onClose }: SignaturePanelProps) {
+export function SignaturePanel({
+  pendingImage,
+  onPendingImageChange,
+  onComplete,
+  canPlaceOnCurrentPage,
+  onPlaceOnCurrentPage,
+  onClose,
+}: SignaturePanelProps) {
   const [mode, setMode] = useState<Mode>('draw')
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const padRef = useRef<SignaturePad | null>(null)
@@ -106,7 +115,10 @@ export function SignaturePanel({ pendingImage, onPendingImageChange, onComplete,
         <div className="signature-panel__pending">
           <p>預覽：</p>
           <img src={pendingPreviewUrl} alt="待加入的簽名" />
-          <p>把放大預覽上方的簽名圖示拖到頁面上想要的位置。</p>
+          <button type="button" className="btn-primary" disabled={!canPlaceOnCurrentPage} onClick={onPlaceOnCurrentPage}>
+            蓋到目前頁面
+          </button>
+          <p>已經蓋到目前預覽的頁面，可以直接拖曳調整位置；換一頁後按「蓋到目前頁面」可以再蓋一次。</p>
         </div>
       )}
     </div>

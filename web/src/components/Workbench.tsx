@@ -20,6 +20,8 @@ import { SignaturePanel } from './SignaturePanel'
 import { Toolbar } from './Toolbar'
 import './workbench.css'
 
+const DEFAULT_SIGNATURE_RECT: FractionRect = { x: 0.55, y: 0.8, width: 0.35, height: 0.15 }
+
 export function Workbench() {
   const workbench = useWorkbench()
   const capabilities = useCapabilities()
@@ -30,9 +32,6 @@ export function Workbench() {
   const [isPreviewOpen, setIsPreviewOpen] = useState(true)
   const [previewWidth, setPreviewWidth] = useState(420)
   const [pendingSignatureImage, setPendingSignatureImage] = useState<Uint8Array | null>(null)
-  const [pendingSignatureDrop, setPendingSignatureDrop] = useState<{ pageId: string; rect: FractionRect } | null>(
-    null,
-  )
   const wordAvailability = wordSectorAvailability(capabilities)
   const assistant = useAssistant({
     state: workbench.state,
@@ -73,7 +72,11 @@ export function Workbench() {
 
   function closeSignaturePanel() {
     setIsSignatureOpen(false)
-    setPendingSignatureDrop(null)
+  }
+
+  function placeSignatureOnCurrentPage(imageBytes: Uint8Array) {
+    if (!previewPageId) return
+    workbench.addStampToPage(previewPageId, imageBytes, DEFAULT_SIGNATURE_RECT)
   }
 
   return (
@@ -120,14 +123,6 @@ export function Workbench() {
               stamps={previewPage ? workbench.state.stamps.filter((s) => s.pageId === previewPage.id) : []}
               onStampChange={workbench.updateStampRect}
               onStampRemove={workbench.removeStampById}
-              onSignatureDrop={(pageId, rect) => {
-                if (pendingSignatureImage) {
-                  workbench.addStampToPage(pageId, pendingSignatureImage, rect)
-                } else {
-                  setPendingSignatureDrop({ pageId, rect })
-                  setIsSignatureOpen(true)
-                }
-              }}
               onTextDrop={(pageId, imageBytes, rect) => workbench.addStampToPage(pageId, imageBytes, rect)}
               onBrushDrop={(pageId, imageBytes, rect) => workbench.addStampToPage(pageId, imageBytes, rect)}
             />
@@ -168,11 +163,10 @@ export function Workbench() {
         <SignaturePanel
           pendingImage={pendingSignatureImage}
           onPendingImageChange={setPendingSignatureImage}
-          onComplete={(imageBytes) => {
-            if (pendingSignatureDrop) {
-              workbench.addStampToPage(pendingSignatureDrop.pageId, imageBytes, pendingSignatureDrop.rect)
-              setPendingSignatureDrop(null)
-            }
+          onComplete={(imageBytes) => placeSignatureOnCurrentPage(imageBytes)}
+          canPlaceOnCurrentPage={previewPageId !== null}
+          onPlaceOnCurrentPage={() => {
+            if (pendingSignatureImage) placeSignatureOnCurrentPage(pendingSignatureImage)
           }}
           onClose={closeSignaturePanel}
         />
