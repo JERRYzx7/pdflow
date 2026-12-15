@@ -6,7 +6,7 @@ const SYSTEM_PROMPT =
   '你是 PDFlow 的文件編輯助理。只能透過提供的工具讀取頁面資訊與修改操作清單，不能直接存取檔案內容。' +
   '完成使用者的請求後，用一句話總結你做了什麼，不要再呼叫工具。'
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash'
+export const DEFAULT_GEMINI_MODEL = 'gemini-4-hydrogen'
 
 function toGeminiTools(toolSchemas: ToolSchema[]): FunctionDeclaration[] {
   return toolSchemas.map((schema) => ({

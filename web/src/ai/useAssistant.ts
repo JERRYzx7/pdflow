@@ -28,9 +28,10 @@ export const MODEL_OPTIONS: Record<AiProvider, ModelOption[]> = {
     { value: 'claude-opus-5-5', label: 'Claude Opus 5.5（最強）' },
   ],
   gemini: [
-    { value: DEFAULT_GEMINI_MODEL, label: 'Gemini 3.5 Flash（快速／便宜）' },
-    { value: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro（較強）' },
-    { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash（備用，較舊）' },
+    { value: DEFAULT_GEMINI_MODEL, label: 'Gemini 4 Hydrogen（最新，免費額度可用）' },
+    { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
+    { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite（更快／更便宜）' },
+    { value: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash Lite（較舊）' },
   ],
 }
 
