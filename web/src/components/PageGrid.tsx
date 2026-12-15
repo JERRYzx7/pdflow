@@ -18,6 +18,7 @@ interface PageGridProps {
   onRadialPress: (targetPageIds: string[], inputType: 'mouse' | 'touch', clientX: number, clientY: number) => void
   onStampChange: (stampId: string, changes: Partial<Omit<Stamp, 'id'>>) => void
   onStampRemove: (stampId: string) => void
+  onPreviewPage: (pageId: string) => void
 }
 
 export function PageGrid({
@@ -32,6 +33,7 @@ export function PageGrid({
   onRadialPress,
   onStampChange,
   onStampRemove,
+  onPreviewPage,
 }: PageGridProps) {
   const [anchorId, setAnchorId] = useState<string | null>(null)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
@@ -40,6 +42,7 @@ export function PageGrid({
   const pageIds = state.pages.map((p) => p.id)
 
   function handleSelect(pageId: string, event: MouseEvent) {
+    onPreviewPage(pageId)
     if (event.shiftKey && anchorId) {
       onSelectionChange(new Set(computeRangeSelection(pageIds, anchorId, pageId)))
       return

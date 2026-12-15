@@ -13,6 +13,7 @@ import { AssistantPanel } from './AssistantPanel'
 import { FileDropzone } from './FileDropzone'
 import { Header } from './Header'
 import { PageGrid } from './PageGrid'
+import { PagePreviewPanel } from './PagePreviewPanel'
 import { RadialMenu } from './RadialMenu'
 import { SignaturePanel } from './SignaturePanel'
 import { Toolbar } from './Toolbar'
@@ -22,6 +23,7 @@ export function Workbench() {
   const workbench = useWorkbench()
   const capabilities = useCapabilities()
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [previewPageId, setPreviewPageId] = useState<string | null>(null)
   const [isAssistantOpen, setIsAssistantOpen] = useState(false)
   const [isSignatureOpen, setIsSignatureOpen] = useState(false)
   const [pendingSignatureImage, setPendingSignatureImage] = useState<Uint8Array | null>(null)
@@ -56,6 +58,13 @@ export function Workbench() {
 
   const radialMenu = useRadialMenu((sector, targetPageIds) => void handleRadialCommit(sector, targetPageIds))
 
+  const previewPage = workbench.state.pages.find((p) => p.id === previewPageId) ?? null
+  const previewFile = previewPage ? workbench.files.find((f) => f.id === previewPage.sourceFileId) : undefined
+
+  function clearPreviewIfDeleted(pageIds: string[]) {
+    if (previewPageId && pageIds.includes(previewPageId)) setPreviewPageId(null)
+  }
+
   return (
     <div className="workbench">
       <Header capabilities={capabilities} />
@@ -70,6 +79,7 @@ export function Workbench() {
         selectedCount={selectedIds.size}
         onRotateSelected={() => workbench.rotate(Array.from(selectedIds), 90)}
         onDeleteSelected={() => {
+          clearPreviewIfDeleted(Array.from(selectedIds))
           workbench.remove(Array.from(selectedIds))
           setSelectedIds(new Set())
         }}
@@ -86,24 +96,35 @@ export function Workbench() {
       {workbench.state.pages.length === 0 ? (
         <p className="workbench__empty">還沒有任何頁面，上傳檔案開始。</p>
       ) : (
-        <PageGrid
-          state={workbench.state}
-          files={workbench.files}
-          selectedIds={selectedIds}
-          onSelectionChange={setSelectedIds}
-          onMove={workbench.move}
-          onRotate={(pageIds) => workbench.rotate(pageIds, 90)}
-          onDelete={(pageIds) => {
-            workbench.remove(pageIds)
-            setSelectedIds(new Set())
-          }}
-          onToggleSplit={workbench.toggleSplit}
-          onRadialPress={(targetPageIds, inputType, clientX, clientY) =>
-            radialMenu.startPress(inputType, clientX, clientY, targetPageIds)
-          }
-          onStampChange={workbench.updateStampRect}
-          onStampRemove={workbench.removeStampById}
-        />
+        <div className="workbench__main">
+          <PagePreviewPanel
+            page={previewPage}
+            file={previewFile}
+            stamps={previewPage ? workbench.state.stamps.filter((s) => s.pageId === previewPage.id) : []}
+            onStampChange={workbench.updateStampRect}
+            onStampRemove={workbench.removeStampById}
+          />
+          <PageGrid
+            state={workbench.state}
+            files={workbench.files}
+            selectedIds={selectedIds}
+            onSelectionChange={setSelectedIds}
+            onPreviewPage={setPreviewPageId}
+            onMove={workbench.move}
+            onRotate={(pageIds) => workbench.rotate(pageIds, 90)}
+            onDelete={(pageIds) => {
+              clearPreviewIfDeleted(pageIds)
+              workbench.remove(pageIds)
+              setSelectedIds(new Set())
+            }}
+            onToggleSplit={workbench.toggleSplit}
+            onRadialPress={(targetPageIds, inputType, clientX, clientY) =>
+              radialMenu.startPress(inputType, clientX, clientY, targetPageIds)
+            }
+            onStampChange={workbench.updateStampRect}
+            onStampRemove={workbench.removeStampById}
+          />
+        </div>
       )}
 
       <RadialMenu

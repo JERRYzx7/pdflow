@@ -55,7 +55,14 @@
   color: var(--text-muted);
 }
 
+.workbench__main {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
 .page-grid {
+  flex: 1;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 1rem;
