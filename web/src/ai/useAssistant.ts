@@ -6,7 +6,7 @@ import type { WorkbenchFile } from '../workbench/types'
 import { createAnthropicCallModel, DEFAULT_ANTHROPIC_MODEL } from './anthropicClient'
 import { createGeminiCallModel, DEFAULT_GEMINI_MODEL } from './geminiClient'
 import { resolveAssistantRuntimeConfig } from './assistantRuntimeConfig'
-import { runAssistantLoop } from './assistantLoop'
+import { runAssistantLoop, type AssistantLoopResult } from './assistantLoop'
 import { createOpenAiCallModel, DEFAULT_OPENAI_MODEL } from './openaiClient'
 
 export type AiProvider = 'openai' | 'anthropic' | 'gemini'
@@ -49,6 +49,34 @@ export interface ChatMessage {
 export interface AssistantPreview {
   state: OperationListState
   operations: string[]
+}
+
+/**
+ * The web build caps the loop to one tool call (see assistantRuntimeConfig), so a turn
+ * where the model only looked at the pages (get_pages, no mutation) ends with no operations
+ * and, since models send content: null alongside a tool call, often no text either. Opening
+ * an empty preview there just gives the user a confirm button with nothing to confirm.
+ */
+export function resolveAssistantReply(
+  result: AssistantLoopResult,
+  priorPreview: AssistantPreview | null,
+): { preview: AssistantPreview | null; message: ChatMessage } {
+  const text = result.assistantText.trim()
+
+  if (result.operations.length === 0) {
+    return {
+      preview: priorPreview,
+      message: { role: 'assistant', text: text || '這次沒有提出可套用的變更，可以換個方式具體說明你想怎麼調整這些頁面。' },
+    }
+  }
+
+  return {
+    preview: {
+      state: result.finalState,
+      operations: [...(priorPreview?.operations ?? []), ...result.operations],
+    },
+    message: { role: 'assistant', text: text || '已提出變更，請確認是否套用。' },
+  }
 }
 
 interface UseAssistantParams {
@@ -115,11 +143,9 @@ export function useAssistant({ state, files, onConfirm, pendingSignatureImage }:
           maxToolCalls,
         )
 
-        setPreview({
-          state: result.finalState,
-          operations: [...(preview?.operations ?? []), ...result.operations],
-        })
-        setMessages((prev) => [...prev, { role: 'assistant', text: result.assistantText }])
+        const { preview: nextPreview, message } = resolveAssistantReply(result, preview)
+        setPreview(nextPreview)
+        setMessages((prev) => [...prev, message])
       } catch (err) {
         setMessages((prev) => [...prev, { role: 'error', text: err instanceof Error ? err.message : String(err) }])
       } finally {
