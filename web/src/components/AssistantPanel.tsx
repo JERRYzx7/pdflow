@@ -1,14 +1,17 @@
-import { useState } from 'react'
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { MODEL_OPTIONS, type AiProvider, type useAssistant } from '../ai/useAssistant'
 import './assistantPanel.css'
 
 interface AssistantPanelProps {
   assistant: ReturnType<typeof useAssistant>
   onClose: () => void
+  width: number
+  onResize: (width: number) => void
 }
 
-export function AssistantPanel({ assistant, onClose }: AssistantPanelProps) {
+export function AssistantPanel({ assistant, onClose, width, onResize }: AssistantPanelProps) {
   const [draft, setDraft] = useState('')
+  const resizeDragRef = useRef<{ startX: number; current: number } | null>(null)
 
   function handleSend() {
     const text = draft.trim()
@@ -17,8 +20,43 @@ export function AssistantPanel({ assistant, onClose }: AssistantPanelProps) {
     void assistant.sendMessage(text)
   }
 
+  function handleResizeStart(event: ReactPointerEvent<HTMLDivElement>) {
+    event.stopPropagation()
+    resizeDragRef.current = { startX: event.clientX, current: width }
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      // ignore: pointer capture is best-effort
+    }
+  }
+
+  function handleResizeMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const drag = resizeDragRef.current
+    if (!drag) return
+    event.stopPropagation()
+    // Dragging left should widen a right-docked panel, so the delta is inverted.
+    const next = drag.current - (event.clientX - drag.startX)
+    onResize(next)
+    resizeDragRef.current = { startX: event.clientX, current: next }
+  }
+
+  function handleResizeEnd(event: ReactPointerEvent<HTMLDivElement>) {
+    resizeDragRef.current = null
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    } catch {
+      // ignore: pointer capture is best-effort
+    }
+  }
+
   return (
-    <div className="assistant-panel">
+    <div className="assistant-panel" style={{ width }}>
+      <div
+        className="assistant-panel__resize-handle"
+        onPointerDown={handleResizeStart}
+        onPointerMove={handleResizeMove}
+        onPointerUp={handleResizeEnd}
+      />
       <div className="assistant-panel__header">
         <h2>AI 助理</h2>
         <button type="button" onClick={onClose} title="關閉">

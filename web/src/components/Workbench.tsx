@@ -35,6 +35,7 @@ export function Workbench() {
   const [isSignatureOpen, setIsSignatureOpen] = useState(false)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [previewWidth, setPreviewWidth] = useState(420)
+  const [assistantWidth, setAssistantWidth] = useState(340)
   const [pendingSignatureImage, setPendingSignatureImage] = useState<Uint8Array | null>(null)
   const [isExporting, setIsExporting] = useState(false)
   const [exportPreview, setExportPreview] = useState<{
@@ -190,7 +191,14 @@ export function Workbench() {
           onDismiss={radialMenu.cancel}
         />
 
-        {isAssistantOpen && <AssistantPanel assistant={assistant} onClose={() => setIsAssistantOpen(false)} />}
+        {isAssistantOpen && (
+          <AssistantPanel
+            assistant={assistant}
+            onClose={() => setIsAssistantOpen(false)}
+            width={assistantWidth}
+            onResize={(next) => setAssistantWidth(Math.min(Math.max(next, 280), 700))}
+          />
+        )}
 
         {exportPreview && (
           <ExportPreviewPopup

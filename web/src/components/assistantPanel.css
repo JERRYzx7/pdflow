@@ -3,13 +3,27 @@
   right: 0;
   top: 0;
   bottom: 0;
-  width: 340px;
   background: var(--surface);
   border-left: 1px solid var(--border);
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
   z-index: 900;
+}
+
+.assistant-panel__resize-handle {
+  position: absolute;
+  top: 0;
+  left: -4px;
+  width: 8px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 5;
+  background: transparent;
+}
+
+.assistant-panel__resize-handle:hover {
+  background: var(--color-primary);
 }
 
 .assistant-panel__header {
