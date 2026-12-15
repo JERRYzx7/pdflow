@@ -1,14 +1,12 @@
 .assistant-panel {
-  position: fixed;
-  right: 0;
-  top: 0;
-  bottom: 0;
+  position: relative;
+  flex: 0 0 auto;
+  align-self: stretch;
   background: var(--surface);
   border-left: 1px solid var(--border);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  z-index: 900;
 }
 
 .assistant-panel__resize-handle {

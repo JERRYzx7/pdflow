@@ -191,15 +191,6 @@ export function Workbench() {
           onDismiss={radialMenu.cancel}
         />
 
-        {isAssistantOpen && (
-          <AssistantPanel
-            assistant={assistant}
-            onClose={() => setIsAssistantOpen(false)}
-            width={assistantWidth}
-            onResize={(next) => setAssistantWidth(Math.min(Math.max(next, 280), 700))}
-          />
-        )}
-
         {exportPreview && (
           <ExportPreviewPopup
             files={exportPreview.files}
@@ -221,6 +212,14 @@ export function Workbench() {
           />
         )}
       </div>
+      {isAssistantOpen && (
+        <AssistantPanel
+          assistant={assistant}
+          onClose={() => setIsAssistantOpen(false)}
+          width={assistantWidth}
+          onResize={(next) => setAssistantWidth(Math.min(Math.max(next, 280), 700))}
+        />
+      )}
     </div>
   )
 }
