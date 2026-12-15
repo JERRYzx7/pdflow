@@ -111,70 +111,7 @@ export function Workbench() {
   }
 
   return (
-    <div className="workbench">
-      <Header capabilities={capabilities} />
-
-      <Toolbar
-        canUndo={workbench.canUndo}
-        canRedo={workbench.canRedo}
-        onUndo={workbench.undo}
-        onRedo={workbench.redo}
-        output={workbench.state.output}
-        onOutputModeChange={(mode) => workbench.setOutputMode({ ...workbench.state.output, mode })}
-        selectedCount={selectedIds.size}
-        onRotateSelected={() => workbench.rotate(Array.from(selectedIds), 90)}
-        onDeleteSelected={() => {
-          clearPreviewIfDeleted(Array.from(selectedIds))
-          workbench.remove(Array.from(selectedIds))
-          setSelectedIds(new Set())
-        }}
-        onExport={() => void handleExport()}
-        canExport={workbench.state.pages.length > 0}
-        isExporting={isExporting}
-        isAssistantOpen={isAssistantOpen}
-        onToggleAssistant={() => setIsAssistantOpen((open) => !open)}
-        isSignatureOpen={isSignatureOpen}
-        onToggleSignature={() => (isSignatureOpen ? closeSignaturePanel() : setIsSignatureOpen(true))}
-        isPreviewOpen={isPreviewOpen}
-        onTogglePreview={() => setIsPreviewOpen((open) => !open)}
-      />
-
-      <FileDropzone onFilesAccepted={(files) => void workbench.addFiles(files)} />
-
-      {workbench.state.pages.length === 0 ? (
-        <p className="workbench__empty">還沒有任何頁面，上傳檔案開始。</p>
-      ) : (
-        <div className="workbench__main">
-          <PageGrid
-            state={workbench.state}
-            files={workbench.files}
-            selectedIds={selectedIds}
-            onSelectionChange={setSelectedIds}
-            onPreviewPage={setPreviewPageId}
-            onMove={workbench.move}
-            onRotate={(pageIds) => workbench.rotate(pageIds, 90)}
-            onDelete={(pageIds) => {
-              clearPreviewIfDeleted(pageIds)
-              workbench.remove(pageIds)
-              setSelectedIds(new Set())
-            }}
-            onToggleSplit={workbench.toggleSplit}
-            onRadialPress={(targetPageIds, inputType, clientX, clientY) =>
-              radialMenu.startPress(inputType, clientX, clientY, targetPageIds)
-            }
-            onStampChange={workbench.updateStampRect}
-            onStampRemove={workbench.removeStampById}
-          />
-        </div>
-      )}
-
-      <RadialMenu
-        view={radialMenu.view}
-        wordAvailability={wordAvailability}
-        onSelect={radialMenu.selectFromQuickMenu}
-        onDismiss={radialMenu.cancel}
-      />
-
+    <div className="app-shell">
       {isPreviewOpen && workbench.state.pages.length > 0 && (
         <PagePreviewPanel
           key={previewPage?.id ?? 'none'}
@@ -189,29 +126,93 @@ export function Workbench() {
           onBrushDrop={(pageId, imageBytes, rect) => workbench.addStampToPage(pageId, imageBytes, rect)}
         />
       )}
+      <div className="workbench">
+        <Header capabilities={capabilities} />
 
-      {isAssistantOpen && <AssistantPanel assistant={assistant} onClose={() => setIsAssistantOpen(false)} />}
-
-      {exportPreview && (
-        <ExportPreviewPopup
-          files={exportPreview.files}
-          onConfirm={confirmExportDownload}
-          onCancel={cancelExportPreview}
-        />
-      )}
-
-      {isSignatureOpen && (
-        <SignaturePanel
-          pendingImage={pendingSignatureImage}
-          onPendingImageChange={setPendingSignatureImage}
-          onComplete={(imageBytes) => placeSignatureOnCurrentPage(imageBytes)}
-          canPlaceOnCurrentPage={isPreviewOpen && previewPage !== null}
-          onPlaceOnCurrentPage={() => {
-            if (pendingSignatureImage) placeSignatureOnCurrentPage(pendingSignatureImage)
+        <Toolbar
+          canUndo={workbench.canUndo}
+          canRedo={workbench.canRedo}
+          onUndo={workbench.undo}
+          onRedo={workbench.redo}
+          output={workbench.state.output}
+          onOutputModeChange={(mode) => workbench.setOutputMode({ ...workbench.state.output, mode })}
+          selectedCount={selectedIds.size}
+          onRotateSelected={() => workbench.rotate(Array.from(selectedIds), 90)}
+          onDeleteSelected={() => {
+            clearPreviewIfDeleted(Array.from(selectedIds))
+            workbench.remove(Array.from(selectedIds))
+            setSelectedIds(new Set())
           }}
-          onClose={closeSignaturePanel}
+          onExport={() => void handleExport()}
+          canExport={workbench.state.pages.length > 0}
+          isExporting={isExporting}
+          isAssistantOpen={isAssistantOpen}
+          onToggleAssistant={() => setIsAssistantOpen((open) => !open)}
+          isSignatureOpen={isSignatureOpen}
+          onToggleSignature={() => (isSignatureOpen ? closeSignaturePanel() : setIsSignatureOpen(true))}
+          isPreviewOpen={isPreviewOpen}
+          onTogglePreview={() => setIsPreviewOpen((open) => !open)}
         />
-      )}
+
+        <FileDropzone onFilesAccepted={(files) => void workbench.addFiles(files)} />
+
+        {workbench.state.pages.length === 0 ? (
+          <p className="workbench__empty">還沒有任何頁面，上傳檔案開始。</p>
+        ) : (
+          <div className="workbench__main">
+            <PageGrid
+              state={workbench.state}
+              files={workbench.files}
+              selectedIds={selectedIds}
+              onSelectionChange={setSelectedIds}
+              onPreviewPage={setPreviewPageId}
+              onMove={workbench.move}
+              onRotate={(pageIds) => workbench.rotate(pageIds, 90)}
+              onDelete={(pageIds) => {
+                clearPreviewIfDeleted(pageIds)
+                workbench.remove(pageIds)
+                setSelectedIds(new Set())
+              }}
+              onToggleSplit={workbench.toggleSplit}
+              onRadialPress={(targetPageIds, inputType, clientX, clientY) =>
+                radialMenu.startPress(inputType, clientX, clientY, targetPageIds)
+              }
+              onStampChange={workbench.updateStampRect}
+              onStampRemove={workbench.removeStampById}
+            />
+          </div>
+        )}
+
+        <RadialMenu
+          view={radialMenu.view}
+          wordAvailability={wordAvailability}
+          onSelect={radialMenu.selectFromQuickMenu}
+          onDismiss={radialMenu.cancel}
+        />
+
+        {isAssistantOpen && <AssistantPanel assistant={assistant} onClose={() => setIsAssistantOpen(false)} />}
+
+        {exportPreview && (
+          <ExportPreviewPopup
+            files={exportPreview.files}
+            onConfirm={confirmExportDownload}
+            onCancel={cancelExportPreview}
+          />
+        )}
+
+        {isSignatureOpen && (
+          <SignaturePanel
+            pendingImage={pendingSignatureImage}
+            onPendingImageChange={setPendingSignatureImage}
+            onComplete={(imageBytes) => placeSignatureOnCurrentPage(imageBytes)}
+            canPlaceOnCurrentPage={isPreviewOpen && previewPage !== null}
+            onPlaceOnCurrentPage={() => {
+              if (pendingSignatureImage) placeSignatureOnCurrentPage(pendingSignatureImage)
+            }}
+            onClose={closeSignaturePanel}
+          />
+        )}
+      </div>
     </div>
   )
 }
