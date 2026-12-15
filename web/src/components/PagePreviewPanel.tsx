@@ -9,7 +9,6 @@ import type { Page, Stamp } from '../core/types'
 import { StampOverlay } from './StampOverlay'
 import './pagePreviewPanel.css'
 
-const PREVIEW_WIDTH = 420
 const TEXT_SIZE_OPTIONS = [12, 16, 20, 28, 36, 48]
 
 interface PendingTextDrop {
@@ -65,13 +64,19 @@ export function PagePreviewPanel({
   useEffect(() => {
     if (!page || !file || file.kind !== 'pdf') return
     let cancelled = false
-    renderPdfPageThumbnail(file.id, file.bytes, page.sourcePageIndex, PREVIEW_WIDTH).then((url) => {
-      if (!cancelled) setPdfThumbnailUrl(url)
-    })
+    // Debounced so dragging the resize handle (which changes `width` on every
+    // pointermove) doesn't re-render the page dozens of times per second.
+    const timer = setTimeout(() => {
+      const renderWidth = Math.round(width * window.devicePixelRatio)
+      renderPdfPageThumbnail(file.id, file.bytes, page.sourcePageIndex, renderWidth).then((url) => {
+        if (!cancelled) setPdfThumbnailUrl(url)
+      })
+    }, 200)
     return () => {
       cancelled = true
+      clearTimeout(timer)
     }
-  }, [page, file])
+  }, [page, file, width])
 
   const [imageObjectUrl, setImageObjectUrl] = useState<string | null>(null)
 
