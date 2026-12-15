@@ -69,6 +69,11 @@ export function Workbench() {
     if (previewPageId && pageIds.includes(previewPageId)) setPreviewPageId(null)
   }
 
+  function closeSignaturePanel() {
+    setIsSignatureOpen(false)
+    setPendingSignatureDrop(null)
+  }
+
   return (
     <div className="workbench">
       <Header capabilities={capabilities} />
@@ -92,7 +97,7 @@ export function Workbench() {
         isAssistantOpen={isAssistantOpen}
         onToggleAssistant={() => setIsAssistantOpen((open) => !open)}
         isSignatureOpen={isSignatureOpen}
-        onToggleSignature={() => setIsSignatureOpen((open) => !open)}
+        onToggleSignature={() => (isSignatureOpen ? closeSignaturePanel() : setIsSignatureOpen(true))}
       />
 
       <FileDropzone onFilesAccepted={(files) => void workbench.addFiles(files)} />
@@ -102,6 +107,7 @@ export function Workbench() {
       ) : (
         <div className="workbench__main">
           <PagePreviewPanel
+            key={previewPage?.id ?? 'none'}
             page={previewPage}
             file={previewFile}
             stamps={previewPage ? workbench.state.stamps.filter((s) => s.pageId === previewPage.id) : []}
@@ -116,9 +122,7 @@ export function Workbench() {
               }
             }}
             onTextDrop={(pageId, imageBytes, rect) => workbench.addStampToPage(pageId, imageBytes, rect)}
-            onBrushDrop={(pageId, imageBytes) =>
-              workbench.addStampToPage(pageId, imageBytes, { x: 0, y: 0, width: 1, height: 1 })
-            }
+            onBrushDrop={(pageId, imageBytes, rect) => workbench.addStampToPage(pageId, imageBytes, rect)}
           />
           <PageGrid
             state={workbench.state}
@@ -162,7 +166,7 @@ export function Workbench() {
               setPendingSignatureDrop(null)
             }
           }}
-          onClose={() => setIsSignatureOpen(false)}
+          onClose={closeSignaturePanel}
         />
       )}
     </div>

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
 import SignaturePad from 'signature_pad'
+import { findAlphaBoundingBox } from '../workbench/alphaBounds'
 import { computeDropRect, type FractionRect } from '../workbench/dropPosition'
 import { dataUrlToBytes } from '../workbench/imageBytes'
 import { renderPdfPageThumbnail } from '../workbench/pdfThumbnails'
@@ -13,8 +14,6 @@ const SIGNATURE_DROP_SIZE = { width: 180, height: 70 }
 const TEXT_SIZE_OPTIONS = [12, 16, 20, 28, 36, 48]
 
 interface PendingTextDrop {
-  clientX: number
-  clientY: number
   left: number
   top: number
 }
@@ -27,7 +26,7 @@ interface PagePreviewPanelProps {
   onStampRemove: (stampId: string) => void
   onSignatureDrop: (pageId: string, rect: FractionRect) => void
   onTextDrop: (pageId: string, imageBytes: Uint8Array, rect: FractionRect) => void
-  onBrushDrop: (pageId: string, imageBytes: Uint8Array) => void
+  onBrushDrop: (pageId: string, imageBytes: Uint8Array, rect: FractionRect) => void
 }
 
 export function PagePreviewPanel({
@@ -72,16 +71,20 @@ export function PagePreviewPanel({
     }
   }, [page, file])
 
-  const imageObjectUrl = useMemo(() => {
-    if (!file || file.kind !== 'image') return null
-    return URL.createObjectURL(new Blob([file.bytes as BlobPart]))
-  }, [file])
+  const [imageObjectUrl, setImageObjectUrl] = useState<string | null>(null)
 
   useEffect(() => {
-    return () => {
-      if (imageObjectUrl) URL.revokeObjectURL(imageObjectUrl)
+    if (!file || file.kind !== 'image') {
+      setImageObjectUrl(null)
+      return
     }
-  }, [imageObjectUrl])
+    // Created and revoked within the same effect (not via useMemo) so React's dev-only
+    // Strict Mode double-invoke can't leave the committed <img> pointing at a URL that
+    // an earlier, discarded invocation already revoked.
+    const url = URL.createObjectURL(new Blob([file.bytes as BlobPart]))
+    setImageObjectUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
 
   if (!page || !file) {
     return (
@@ -112,8 +115,6 @@ export function PagePreviewPanel({
     } else if (tool === 'text') {
       setIsBrushMode(false)
       setPendingTextDrop({
-        clientX: event.clientX,
-        clientY: event.clientY,
         left: event.clientX - container.left,
         top: event.clientY - container.top,
       })
@@ -134,12 +135,38 @@ export function PagePreviewPanel({
 
   function handleBrushComplete() {
     const pad = brushPadRef.current
-    if (!page || !pad || pad.isEmpty()) {
+    const canvas = brushCanvasRef.current
+    if (!page || !pad || !canvas || pad.isEmpty()) {
       setIsBrushMode(false)
       return
     }
-    const imageBytes = dataUrlToBytes(pad.toDataURL('image/png'))
-    onBrushDrop(page.id, imageBytes)
+    const ctx = canvas.getContext('2d')
+    const bounds = ctx && findAlphaBoundingBox(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height)
+    if (!ctx || !bounds) {
+      setIsBrushMode(false)
+      return
+    }
+
+    const cropWidth = bounds.right - bounds.left
+    const cropHeight = bounds.bottom - bounds.top
+    const cropCanvas = document.createElement('canvas')
+    cropCanvas.width = cropWidth
+    cropCanvas.height = cropHeight
+    const cropCtx = cropCanvas.getContext('2d')
+    if (!cropCtx) {
+      setIsBrushMode(false)
+      return
+    }
+    cropCtx.drawImage(canvas, bounds.left, bounds.top, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight)
+
+    const imageBytes = dataUrlToBytes(cropCanvas.toDataURL('image/png'))
+    const rect: FractionRect = {
+      x: bounds.left / canvas.width,
+      y: bounds.top / canvas.height,
+      width: cropWidth / canvas.width,
+      height: cropHeight / canvas.height,
+    }
+    onBrushDrop(page.id, imageBytes, rect)
     setIsBrushMode(false)
   }
 
@@ -167,10 +194,12 @@ export function PagePreviewPanel({
     const imageBytes = dataUrlToBytes(canvas.toDataURL('image/png'))
     const container = imageWrapRef.current?.getBoundingClientRect()
     if (!container) return
-    const rect = computeDropRect(pendingTextDrop.clientX, pendingTextDrop.clientY, container, {
-      width: canvas.width,
-      height: canvas.height,
-    })
+    const rect = computeDropRect(
+      pendingTextDrop.left,
+      pendingTextDrop.top,
+      { left: 0, top: 0, width: container.width, height: container.height },
+      { width: canvas.width, height: canvas.height },
+    )
     onTextDrop(page.id, imageBytes, rect)
     setPendingTextDrop(null)
     setTextValue('')
