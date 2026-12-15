@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import SignaturePad from 'signature_pad'
 import { findAlphaBoundingBox } from '../workbench/alphaBounds'
 import { computeDropRect, type FractionRect } from '../workbench/dropPosition'
@@ -19,6 +19,8 @@ interface PendingTextDrop {
 }
 
 interface PagePreviewPanelProps {
+  width: number
+  onResize: (width: number) => void
   page: Page | null
   file: WorkbenchFile | undefined
   stamps: Stamp[]
@@ -30,6 +32,8 @@ interface PagePreviewPanelProps {
 }
 
 export function PagePreviewPanel({
+  width,
+  onResize,
   page,
   file,
   stamps,
@@ -42,6 +46,7 @@ export function PagePreviewPanel({
   const imageWrapRef = useRef<HTMLDivElement | null>(null)
   const brushCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const brushPadRef = useRef<SignaturePad | null>(null)
+  const resizeDragRef = useRef<{ startX: number; current: number } | null>(null)
   const [pdfThumbnailUrl, setPdfThumbnailUrl] = useState<string | null>(null)
   const [pendingTextDrop, setPendingTextDrop] = useState<PendingTextDrop | null>(null)
   const [textValue, setTextValue] = useState('')
@@ -86,10 +91,44 @@ export function PagePreviewPanel({
     return () => URL.revokeObjectURL(url)
   }, [file])
 
+  function handleResizeStart(event: ReactPointerEvent<HTMLDivElement>) {
+    event.stopPropagation()
+    resizeDragRef.current = { startX: event.clientX, current: width }
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      // ignore
+    }
+  }
+
+  function handleResizeMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const drag = resizeDragRef.current
+    if (!drag) return
+    event.stopPropagation()
+    const next = drag.current + (event.clientX - drag.startX)
+    onResize(next)
+    resizeDragRef.current = { startX: event.clientX, current: next }
+  }
+
+  function handleResizeEnd(event: ReactPointerEvent<HTMLDivElement>) {
+    resizeDragRef.current = null
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    } catch {
+      // ignore
+    }
+  }
+
   if (!page || !file) {
     return (
-      <div className="page-preview-panel">
+      <div className="page-preview-panel" style={{ flexBasis: width, width }}>
         <p className="page-preview-panel__empty">點一頁來放大檢視</p>
+        <div
+          className="page-preview-panel__resize-handle"
+          onPointerDown={handleResizeStart}
+          onPointerMove={handleResizeMove}
+          onPointerUp={handleResizeEnd}
+        />
       </div>
     )
   }
@@ -206,7 +245,7 @@ export function PagePreviewPanel({
   }
 
   return (
-    <div className="page-preview-panel">
+    <div className="page-preview-panel" style={{ flexBasis: width, width }}>
       <div className="page-preview-panel__toolbar">
         <button
           type="button"
@@ -306,6 +345,12 @@ export function PagePreviewPanel({
           </>
         )}
       </div>
+      <div
+        className="page-preview-panel__resize-handle"
+        onPointerDown={handleResizeStart}
+        onPointerMove={handleResizeMove}
+        onPointerUp={handleResizeEnd}
+      />
     </div>
   )
 }

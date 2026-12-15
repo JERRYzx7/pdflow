@@ -16,6 +16,8 @@ interface ToolbarProps {
   onToggleAssistant: () => void
   isSignatureOpen: boolean
   onToggleSignature: () => void
+  isPreviewOpen: boolean
+  onTogglePreview: () => void
 }
 
 export function Toolbar({
@@ -34,6 +36,8 @@ export function Toolbar({
   onToggleAssistant,
   isSignatureOpen,
   onToggleSignature,
+  isPreviewOpen,
+  onTogglePreview,
 }: ToolbarProps) {
   return (
     <div className="toolbar">
@@ -79,6 +83,14 @@ export function Toolbar({
       <div className="toolbar__group toolbar__group--end">
         <button type="button" className={isSignatureOpen ? 'is-active' : ''} onClick={onToggleSignature}>
           簽名
+        </button>
+        <button
+          type="button"
+          className={isPreviewOpen ? 'is-active' : ''}
+          onClick={onTogglePreview}
+          disabled={!canExport}
+        >
+          預覽
         </button>
         <button type="button" className={isAssistantOpen ? 'is-active' : ''} onClick={onToggleAssistant}>
           AI 助理

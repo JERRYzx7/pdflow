@@ -27,6 +27,8 @@ export function Workbench() {
   const [previewPageId, setPreviewPageId] = useState<string | null>(null)
   const [isAssistantOpen, setIsAssistantOpen] = useState(false)
   const [isSignatureOpen, setIsSignatureOpen] = useState(false)
+  const [isPreviewOpen, setIsPreviewOpen] = useState(true)
+  const [previewWidth, setPreviewWidth] = useState(420)
   const [pendingSignatureImage, setPendingSignatureImage] = useState<Uint8Array | null>(null)
   const [pendingSignatureDrop, setPendingSignatureDrop] = useState<{ pageId: string; rect: FractionRect } | null>(
     null,
@@ -98,6 +100,8 @@ export function Workbench() {
         onToggleAssistant={() => setIsAssistantOpen((open) => !open)}
         isSignatureOpen={isSignatureOpen}
         onToggleSignature={() => (isSignatureOpen ? closeSignaturePanel() : setIsSignatureOpen(true))}
+        isPreviewOpen={isPreviewOpen}
+        onTogglePreview={() => setIsPreviewOpen((open) => !open)}
       />
 
       <FileDropzone onFilesAccepted={(files) => void workbench.addFiles(files)} />
@@ -106,24 +110,28 @@ export function Workbench() {
         <p className="workbench__empty">還沒有任何頁面，上傳檔案開始。</p>
       ) : (
         <div className="workbench__main">
-          <PagePreviewPanel
-            key={previewPage?.id ?? 'none'}
-            page={previewPage}
-            file={previewFile}
-            stamps={previewPage ? workbench.state.stamps.filter((s) => s.pageId === previewPage.id) : []}
-            onStampChange={workbench.updateStampRect}
-            onStampRemove={workbench.removeStampById}
-            onSignatureDrop={(pageId, rect) => {
-              if (pendingSignatureImage) {
-                workbench.addStampToPage(pageId, pendingSignatureImage, rect)
-              } else {
-                setPendingSignatureDrop({ pageId, rect })
-                setIsSignatureOpen(true)
-              }
-            }}
-            onTextDrop={(pageId, imageBytes, rect) => workbench.addStampToPage(pageId, imageBytes, rect)}
-            onBrushDrop={(pageId, imageBytes, rect) => workbench.addStampToPage(pageId, imageBytes, rect)}
-          />
+          {isPreviewOpen && (
+            <PagePreviewPanel
+              key={previewPage?.id ?? 'none'}
+              width={previewWidth}
+              onResize={(next) => setPreviewWidth(Math.min(Math.max(next, 280), 700))}
+              page={previewPage}
+              file={previewFile}
+              stamps={previewPage ? workbench.state.stamps.filter((s) => s.pageId === previewPage.id) : []}
+              onStampChange={workbench.updateStampRect}
+              onStampRemove={workbench.removeStampById}
+              onSignatureDrop={(pageId, rect) => {
+                if (pendingSignatureImage) {
+                  workbench.addStampToPage(pageId, pendingSignatureImage, rect)
+                } else {
+                  setPendingSignatureDrop({ pageId, rect })
+                  setIsSignatureOpen(true)
+                }
+              }}
+              onTextDrop={(pageId, imageBytes, rect) => workbench.addStampToPage(pageId, imageBytes, rect)}
+              onBrushDrop={(pageId, imageBytes, rect) => workbench.addStampToPage(pageId, imageBytes, rect)}
+            />
+          )}
           <PageGrid
             state={workbench.state}
             files={workbench.files}
