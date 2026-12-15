@@ -50,15 +50,19 @@ export function PagePreviewPanel({
   const [textColor, setTextColor] = useState('#000000')
   const [isBrushMode, setIsBrushMode] = useState(false)
   const [brushCanvasSize, setBrushCanvasSize] = useState({ width: 0, height: 0 })
+  const [brushColor, setBrushColor] = useState('#000000')
 
   useEffect(() => {
     if (!isBrushMode || !brushCanvasRef.current) return
-    const pad = new SignaturePad(brushCanvasRef.current)
+    const pad = new SignaturePad(brushCanvasRef.current, { penColor: brushColor })
     brushPadRef.current = pad
     return () => {
       pad.off()
       brushPadRef.current = null
     }
+    // brushColor is read once per brush session (on start); live changes are
+    // applied via the color input's onChange instead of recreating the pad.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [isBrushMode])
 
   useEffect(() => {
@@ -297,6 +301,14 @@ export function PagePreviewPanel({
               height={brushCanvasSize.height}
             />
             <div className="page-preview-panel__brush-controls">
+              <input
+                type="color"
+                value={brushColor}
+                onChange={(event) => {
+                  setBrushColor(event.target.value)
+                  if (brushPadRef.current) brushPadRef.current.penColor = event.target.value
+                }}
+              />
               <button type="button" onClick={handleBrushClear}>
                 清除
               </button>
