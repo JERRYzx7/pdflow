@@ -94,6 +94,7 @@
 
 .assistant-panel__input {
   display: flex;
+  align-items: flex-end;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
   border-top: 1px solid var(--border);
@@ -102,6 +103,12 @@
 .assistant-panel__input textarea {
   flex: 1;
   resize: none;
-  height: 2.5rem;
+  min-height: 4.5rem;
+  max-height: 8rem;
+  overflow-y: auto;
   font: inherit;
+}
+
+.assistant-panel__input button {
+  flex-shrink: 0;
 }
