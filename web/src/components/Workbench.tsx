@@ -75,8 +75,8 @@ export function Workbench() {
   }
 
   function placeSignatureOnCurrentPage(imageBytes: Uint8Array) {
-    if (!previewPageId) return
-    workbench.addStampToPage(previewPageId, imageBytes, DEFAULT_SIGNATURE_RECT)
+    if (!isPreviewOpen || !previewPage) return
+    workbench.addStampToPage(previewPage.id, imageBytes, DEFAULT_SIGNATURE_RECT)
   }
 
   return (
@@ -164,7 +164,7 @@ export function Workbench() {
           pendingImage={pendingSignatureImage}
           onPendingImageChange={setPendingSignatureImage}
           onComplete={(imageBytes) => placeSignatureOnCurrentPage(imageBytes)}
-          canPlaceOnCurrentPage={previewPageId !== null}
+          canPlaceOnCurrentPage={isPreviewOpen && previewPage !== null}
           onPlaceOnCurrentPage={() => {
             if (pendingSignatureImage) placeSignatureOnCurrentPage(pendingSignatureImage)
           }}
