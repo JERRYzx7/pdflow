@@ -157,11 +157,15 @@ export function PagePreviewPanel({
         left: event.clientX - container.left,
         top: event.clientY - container.top,
       })
-    } else if (tool === 'brush') {
-      setPendingTextDrop(null)
-      setBrushCanvasSize({ width: container.width, height: container.height })
-      setIsBrushMode(true)
     }
+  }
+
+  function handleBrushStart() {
+    const container = imageWrapRef.current?.getBoundingClientRect()
+    if (!container) return
+    setPendingTextDrop(null)
+    setBrushCanvasSize({ width: container.width, height: container.height })
+    setIsBrushMode(true)
   }
 
   function handleBrushClear() {
@@ -263,12 +267,7 @@ export function PagePreviewPanel({
         >
           簽名
         </button>
-        <button
-          type="button"
-          draggable
-          onDragStart={(event) => event.dataTransfer.setData('text/plain', 'brush')}
-          title="拖曳到預覽上手繪"
-        >
+        <button type="button" onClick={handleBrushStart} title="點一下在這頁手繪">
           ✏
         </button>
       </div>
