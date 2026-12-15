@@ -33,7 +33,7 @@ export function Workbench() {
   const [previewPageId, setPreviewPageId] = useState<string | null>(null)
   const [isAssistantOpen, setIsAssistantOpen] = useState(false)
   const [isSignatureOpen, setIsSignatureOpen] = useState(false)
-  const [isPreviewOpen, setIsPreviewOpen] = useState(true)
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [previewWidth, setPreviewWidth] = useState(420)
   const [pendingSignatureImage, setPendingSignatureImage] = useState<Uint8Array | null>(null)
   const [isExporting, setIsExporting] = useState(false)

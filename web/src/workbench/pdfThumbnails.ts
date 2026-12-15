@@ -56,23 +56,28 @@ export async function renderPdfPageThumbnail(
 
 /** Renders every page of a one-off PDF (e.g. an export result) to thumbnail data URLs. */
 export async function renderAllPageThumbnails(bytes: Uint8Array, maxWidth: number): Promise<string[]> {
-  const doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise
-  const thumbnails: string[] = []
-  for (let pageIndex = 1; pageIndex <= doc.numPages; pageIndex++) {
-    const page = await doc.getPage(pageIndex)
-    const baseViewport = page.getViewport({ scale: 1 })
-    const viewport = page.getViewport({ scale: maxWidth / baseViewport.width })
+  const loadingTask = pdfjsLib.getDocument({ data: bytes.slice() })
+  try {
+    const doc = await loadingTask.promise
+    const thumbnails: string[] = []
+    for (let pageIndex = 1; pageIndex <= doc.numPages; pageIndex++) {
+      const page = await doc.getPage(pageIndex)
+      const baseViewport = page.getViewport({ scale: 1 })
+      const viewport = page.getViewport({ scale: maxWidth / baseViewport.width })
 
-    const canvas = document.createElement('canvas')
-    canvas.width = viewport.width
-    canvas.height = viewport.height
-    const context = canvas.getContext('2d')
-    if (!context) {
-      throw new Error('Canvas 2D context unavailable')
+      const canvas = document.createElement('canvas')
+      canvas.width = viewport.width
+      canvas.height = viewport.height
+      const context = canvas.getContext('2d')
+      if (!context) {
+        throw new Error('Canvas 2D context unavailable')
+      }
+
+      await page.render({ canvasContext: context, viewport, canvas }).promise
+      thumbnails.push(canvas.toDataURL())
     }
-
-    await page.render({ canvasContext: context, viewport, canvas }).promise
-    thumbnails.push(canvas.toDataURL())
+    return thumbnails
+  } finally {
+    await loadingTask.destroy()
   }
-  return thumbnails
 }
