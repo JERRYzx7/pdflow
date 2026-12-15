@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { useAssistant } from '../ai/useAssistant'
+import type { ExportResult } from '../core/export'
 import type { FractionRect } from '../workbench/dropPosition'
 import { downloadBlob, downloadExportResult } from '../workbench/download'
+import { extractPreviewFiles } from '../workbench/exportPreview'
+import { renderAllPageThumbnails } from '../workbench/pdfThumbnails'
 import { exportPagesAsImages } from '../workbench/radialImageExport'
 import { exportPagesAsPdf } from '../workbench/radialPdfExport'
 import type { RadialSector } from '../workbench/radialSectors'
@@ -11,6 +14,7 @@ import { useCapabilities } from '../workbench/useCapabilities'
 import { useRadialMenu } from '../workbench/useRadialMenu'
 import { useWorkbench } from '../workbench/useWorkbench'
 import { AssistantPanel } from './AssistantPanel'
+import { ExportPreviewPopup } from './ExportPreviewPopup'
 import { FileDropzone } from './FileDropzone'
 import { Header } from './Header'
 import { PageGrid } from './PageGrid'
@@ -32,6 +36,11 @@ export function Workbench() {
   const [isPreviewOpen, setIsPreviewOpen] = useState(true)
   const [previewWidth, setPreviewWidth] = useState(420)
   const [pendingSignatureImage, setPendingSignatureImage] = useState<Uint8Array | null>(null)
+  const [isExporting, setIsExporting] = useState(false)
+  const [exportPreview, setExportPreview] = useState<{
+    result: ExportResult
+    files: { name: string; thumbnails: string[] }[]
+  } | null>(null)
   const wordAvailability = wordSectorAvailability(capabilities)
   const assistant = useAssistant({
     state: workbench.state,
@@ -41,8 +50,30 @@ export function Workbench() {
   })
 
   async function handleExport() {
-    const result = await workbench.exportNow()
-    downloadExportResult(result)
+    setIsExporting(true)
+    try {
+      const result = await workbench.exportNow()
+      const previewFiles = await extractPreviewFiles(result)
+      const files = await Promise.all(
+        previewFiles.map(async (f) => ({
+          name: f.name,
+          thumbnails: await renderAllPageThumbnails(f.bytes, 200),
+        })),
+      )
+      setExportPreview({ result, files })
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
+  function confirmExportDownload() {
+    if (!exportPreview) return
+    downloadExportResult(exportPreview.result)
+    setExportPreview(null)
+  }
+
+  function cancelExportPreview() {
+    setExportPreview(null)
   }
 
   async function handleRadialCommit(sector: RadialSector, targetPageIds: string[]) {
@@ -99,6 +130,7 @@ export function Workbench() {
         }}
         onExport={() => void handleExport()}
         canExport={workbench.state.pages.length > 0}
+        isExporting={isExporting}
         isAssistantOpen={isAssistantOpen}
         onToggleAssistant={() => setIsAssistantOpen((open) => !open)}
         isSignatureOpen={isSignatureOpen}
@@ -159,6 +191,14 @@ export function Workbench() {
       )}
 
       {isAssistantOpen && <AssistantPanel assistant={assistant} onClose={() => setIsAssistantOpen(false)} />}
+
+      {exportPreview && (
+        <ExportPreviewPopup
+          files={exportPreview.files}
+          onConfirm={confirmExportDownload}
+          onCancel={cancelExportPreview}
+        />
+      )}
 
       {isSignatureOpen && (
         <SignaturePanel

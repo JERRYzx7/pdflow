@@ -12,6 +12,7 @@ interface ToolbarProps {
   onDeleteSelected: () => void
   onExport: () => void
   canExport: boolean
+  isExporting: boolean
   isAssistantOpen: boolean
   onToggleAssistant: () => void
   isSignatureOpen: boolean
@@ -32,6 +33,7 @@ export function Toolbar({
   onDeleteSelected,
   onExport,
   canExport,
+  isExporting,
   isAssistantOpen,
   onToggleAssistant,
   isSignatureOpen,
@@ -95,8 +97,8 @@ export function Toolbar({
         <button type="button" className={isAssistantOpen ? 'is-active' : ''} onClick={onToggleAssistant}>
           AI 助理
         </button>
-        <button type="button" className="btn-primary" onClick={onExport} disabled={!canExport}>
-          匯出
+        <button type="button" className="btn-primary" onClick={onExport} disabled={!canExport || isExporting}>
+          {isExporting ? '匯出中…' : '匯出'}
         </button>
       </div>
     </div>
