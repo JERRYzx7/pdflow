@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { computeDropRect, type FractionRect } from '../workbench/dropPosition'
+import { dataUrlToBytes } from '../workbench/imageBytes'
 import { renderPdfPageThumbnail } from '../workbench/pdfThumbnails'
 import type { WorkbenchFile } from '../workbench/types'
 import type { Page, Stamp } from '../core/types'
@@ -8,6 +9,12 @@ import './pagePreviewPanel.css'
 
 const PREVIEW_WIDTH = 420
 const SIGNATURE_DROP_SIZE = { width: 180, height: 70 }
+const TEXT_SIZE_OPTIONS = [12, 16, 20, 28, 36, 48]
+
+interface PendingTextDrop {
+  clientX: number
+  clientY: number
+}
 
 interface PagePreviewPanelProps {
   page: Page | null
@@ -16,6 +23,7 @@ interface PagePreviewPanelProps {
   onStampChange: (stampId: string, changes: Partial<Omit<Stamp, 'id'>>) => void
   onStampRemove: (stampId: string) => void
   onSignatureDrop: (pageId: string, rect: FractionRect) => void
+  onTextDrop: (pageId: string, imageBytes: Uint8Array, rect: FractionRect) => void
 }
 
 export function PagePreviewPanel({
@@ -25,9 +33,14 @@ export function PagePreviewPanel({
   onStampChange,
   onStampRemove,
   onSignatureDrop,
+  onTextDrop,
 }: PagePreviewPanelProps) {
   const imageWrapRef = useRef<HTMLDivElement | null>(null)
   const [pdfThumbnailUrl, setPdfThumbnailUrl] = useState<string | null>(null)
+  const [pendingTextDrop, setPendingTextDrop] = useState<PendingTextDrop | null>(null)
+  const [textValue, setTextValue] = useState('')
+  const [textSize, setTextSize] = useState(20)
+  const [textColor, setTextColor] = useState('#000000')
 
   useEffect(() => {
     if (!page || !file || file.kind !== 'pdf') return
@@ -73,14 +86,58 @@ export function PagePreviewPanel({
     if (!container) return
 
     if (tool === 'signature') {
+      setPendingTextDrop(null)
       const rect = computeDropRect(event.clientX, event.clientY, container, SIGNATURE_DROP_SIZE)
       onSignatureDrop(page.id, rect)
+    } else if (tool === 'text') {
+      setPendingTextDrop({ clientX: event.clientX, clientY: event.clientY })
     }
+  }
+
+  function handleTextCancel() {
+    setPendingTextDrop(null)
+    setTextValue('')
+  }
+
+  function handleTextComplete() {
+    if (!page || !pendingTextDrop) return
+    const text = textValue.trim()
+    if (!text) return
+
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    ctx.font = `${textSize}px sans-serif`
+    const metrics = ctx.measureText(text)
+    canvas.width = Math.ceil(metrics.width) + 8
+    canvas.height = Math.ceil(textSize * 1.4)
+    ctx.font = `${textSize}px sans-serif`
+    ctx.fillStyle = textColor
+    ctx.fillText(text, 4, textSize)
+
+    const imageBytes = dataUrlToBytes(canvas.toDataURL('image/png'))
+    const container = imageWrapRef.current?.getBoundingClientRect()
+    if (!container) return
+    const rect = computeDropRect(pendingTextDrop.clientX, pendingTextDrop.clientY, container, {
+      width: canvas.width,
+      height: canvas.height,
+    })
+    onTextDrop(page.id, imageBytes, rect)
+    setPendingTextDrop(null)
+    setTextValue('')
   }
 
   return (
     <div className="page-preview-panel">
       <div className="page-preview-panel__toolbar">
+        <button
+          type="button"
+          draggable
+          onDragStart={(event) => event.dataTransfer.setData('text/plain', 'text')}
+          title="拖曳到預覽上插入文字"
+        >
+          T
+        </button>
         <button
           type="button"
           draggable
@@ -110,6 +167,37 @@ export function PagePreviewPanel({
             onRemove={() => onStampRemove(stamp.id)}
           />
         ))}
+        {pendingTextDrop && (
+          <div
+            className="page-preview-panel__text-form"
+            style={{
+              left: pendingTextDrop.clientX - (imageWrapRef.current?.getBoundingClientRect().left ?? 0),
+              top: pendingTextDrop.clientY - (imageWrapRef.current?.getBoundingClientRect().top ?? 0),
+            }}
+          >
+            <input
+              type="text"
+              value={textValue}
+              onChange={(event) => setTextValue(event.target.value)}
+              placeholder="輸入文字"
+              autoFocus
+            />
+            <select value={textSize} onChange={(event) => setTextSize(Number(event.target.value))}>
+              {TEXT_SIZE_OPTIONS.map((size) => (
+                <option key={size} value={size}>
+                  {size}px
+                </option>
+              ))}
+            </select>
+            <input type="color" value={textColor} onChange={(event) => setTextColor(event.target.value)} />
+            <button type="button" onClick={handleTextCancel}>
+              取消
+            </button>
+            <button type="button" className="btn-primary" onClick={handleTextComplete}>
+              完成
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )

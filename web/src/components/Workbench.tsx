@@ -115,6 +115,7 @@ export function Workbench() {
                 setIsSignatureOpen(true)
               }
             }}
+            onTextDrop={(pageId, imageBytes, rect) => workbench.addStampToPage(pageId, imageBytes, rect)}
           />
           <PageGrid
             state={workbench.state}

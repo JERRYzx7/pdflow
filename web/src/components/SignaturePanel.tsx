@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import SignaturePad from 'signature_pad'
+import { dataUrlToBytes } from '../workbench/imageBytes'
 import './signaturePanel.css'
 
 interface SignaturePanelProps {
@@ -13,14 +14,6 @@ type Mode = 'draw' | 'upload'
 
 async function fileToBytes(file: File): Promise<Uint8Array> {
   return new Uint8Array(await file.arrayBuffer())
-}
-
-function dataUrlToBytes(dataUrl: string): Uint8Array {
-  const base64 = dataUrl.split(',')[1] ?? ''
-  const binary = atob(base64)
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
-  return bytes
 }
 
 export function SignaturePanel({ pendingImage, onPendingImageChange, onComplete, onClose }: SignaturePanelProps) {
