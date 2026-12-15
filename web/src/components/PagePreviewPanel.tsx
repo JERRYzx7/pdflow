@@ -151,13 +151,14 @@ export function PagePreviewPanel({
       setIsBrushMode(false)
       const rect = computeDropRect(event.clientX, event.clientY, container, SIGNATURE_DROP_SIZE)
       onSignatureDrop(page.id, rect)
-    } else if (tool === 'text') {
-      setIsBrushMode(false)
-      setPendingTextDrop({
-        left: event.clientX - container.left,
-        top: event.clientY - container.top,
-      })
     }
+  }
+
+  function handleTextStart() {
+    const container = imageWrapRef.current?.getBoundingClientRect()
+    if (!container) return
+    setIsBrushMode(false)
+    setPendingTextDrop({ left: container.width / 2, top: container.height / 2 })
   }
 
   function handleBrushStart() {
@@ -251,12 +252,7 @@ export function PagePreviewPanel({
   return (
     <div className="page-preview-panel" style={{ flexBasis: width, width }}>
       <div className="page-preview-panel__toolbar">
-        <button
-          type="button"
-          draggable
-          onDragStart={(event) => event.dataTransfer.setData('text/plain', 'text')}
-          title="拖曳到預覽上插入文字"
-        >
+        <button type="button" onClick={handleTextStart} title="點一下在這頁插入文字">
           T
         </button>
         <button
