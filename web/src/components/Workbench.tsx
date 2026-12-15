@@ -116,6 +116,9 @@ export function Workbench() {
               }
             }}
             onTextDrop={(pageId, imageBytes, rect) => workbench.addStampToPage(pageId, imageBytes, rect)}
+            onBrushDrop={(pageId, imageBytes) =>
+              workbench.addStampToPage(pageId, imageBytes, { x: 0, y: 0, width: 1, height: 1 })
+            }
           />
           <PageGrid
             state={workbench.state}

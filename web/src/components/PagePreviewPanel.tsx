@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import SignaturePad from 'signature_pad'
 import { computeDropRect, type FractionRect } from '../workbench/dropPosition'
 import { dataUrlToBytes } from '../workbench/imageBytes'
 import { renderPdfPageThumbnail } from '../workbench/pdfThumbnails'
@@ -24,6 +25,7 @@ interface PagePreviewPanelProps {
   onStampRemove: (stampId: string) => void
   onSignatureDrop: (pageId: string, rect: FractionRect) => void
   onTextDrop: (pageId: string, imageBytes: Uint8Array, rect: FractionRect) => void
+  onBrushDrop: (pageId: string, imageBytes: Uint8Array) => void
 }
 
 export function PagePreviewPanel({
@@ -34,13 +36,27 @@ export function PagePreviewPanel({
   onStampRemove,
   onSignatureDrop,
   onTextDrop,
+  onBrushDrop,
 }: PagePreviewPanelProps) {
   const imageWrapRef = useRef<HTMLDivElement | null>(null)
+  const brushCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const brushPadRef = useRef<SignaturePad | null>(null)
   const [pdfThumbnailUrl, setPdfThumbnailUrl] = useState<string | null>(null)
   const [pendingTextDrop, setPendingTextDrop] = useState<PendingTextDrop | null>(null)
   const [textValue, setTextValue] = useState('')
   const [textSize, setTextSize] = useState(20)
   const [textColor, setTextColor] = useState('#000000')
+  const [isBrushMode, setIsBrushMode] = useState(false)
+
+  useEffect(() => {
+    if (!isBrushMode || !brushCanvasRef.current) return
+    const pad = new SignaturePad(brushCanvasRef.current)
+    brushPadRef.current = pad
+    return () => {
+      pad.off()
+      brushPadRef.current = null
+    }
+  }, [isBrushMode])
 
   useEffect(() => {
     if (!page || !file || file.kind !== 'pdf') return
@@ -87,11 +103,35 @@ export function PagePreviewPanel({
 
     if (tool === 'signature') {
       setPendingTextDrop(null)
+      setIsBrushMode(false)
       const rect = computeDropRect(event.clientX, event.clientY, container, SIGNATURE_DROP_SIZE)
       onSignatureDrop(page.id, rect)
     } else if (tool === 'text') {
+      setIsBrushMode(false)
       setPendingTextDrop({ clientX: event.clientX, clientY: event.clientY })
+    } else if (tool === 'brush') {
+      setPendingTextDrop(null)
+      setIsBrushMode(true)
     }
+  }
+
+  function handleBrushClear() {
+    brushPadRef.current?.clear()
+  }
+
+  function handleBrushCancel() {
+    setIsBrushMode(false)
+  }
+
+  function handleBrushComplete() {
+    const pad = brushPadRef.current
+    if (!page || !pad || pad.isEmpty()) {
+      setIsBrushMode(false)
+      return
+    }
+    const imageBytes = dataUrlToBytes(pad.toDataURL('image/png'))
+    onBrushDrop(page.id, imageBytes)
+    setIsBrushMode(false)
   }
 
   function handleTextCancel() {
@@ -146,6 +186,14 @@ export function PagePreviewPanel({
         >
           簽名
         </button>
+        <button
+          type="button"
+          draggable
+          onDragStart={(event) => event.dataTransfer.setData('text/plain', 'brush')}
+          title="拖曳到預覽上手繪"
+        >
+          ✏
+        </button>
       </div>
       <div
         className="page-preview-panel__image-wrap"
@@ -197,6 +245,27 @@ export function PagePreviewPanel({
               完成
             </button>
           </div>
+        )}
+        {isBrushMode && (
+          <>
+            <canvas
+              ref={brushCanvasRef}
+              className="page-preview-panel__brush-canvas"
+              width={imageWrapRef.current?.getBoundingClientRect().width ?? 0}
+              height={imageWrapRef.current?.getBoundingClientRect().height ?? 0}
+            />
+            <div className="page-preview-panel__brush-controls">
+              <button type="button" onClick={handleBrushClear}>
+                清除
+              </button>
+              <button type="button" onClick={handleBrushCancel}>
+                取消
+              </button>
+              <button type="button" className="btn-primary" onClick={handleBrushComplete}>
+                完成
+              </button>
+            </div>
+          </>
         )}
       </div>
     </div>
