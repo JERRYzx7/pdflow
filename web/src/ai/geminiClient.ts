@@ -16,11 +16,21 @@ function toGeminiTools(toolSchemas: ToolSchema[]): FunctionDeclaration[] {
   }))
 }
 
-function buildContents(params: CallModelParams): Content[] {
+// Gemini's "thinking" models attach a thoughtSignature to each functionCall part and
+// require it echoed back unchanged when that call is replayed in later turns of the same
+// loop, or the API rejects the request. It's only available via the raw response parts
+// (not the response.functionCalls convenience getter), so callers must capture and pass
+// it back in alongside each prior tool call, indexed the same way priorToolCalls grows.
+function buildContents(params: CallModelParams, thoughtSignatures: (string | undefined)[]): Content[] {
   const contents: Content[] = [{ role: 'user', parts: [{ text: params.userMessage }] }]
 
-  params.priorToolCalls.forEach(({ call, result }) => {
-    contents.push({ role: 'model', parts: [{ functionCall: { name: call.name, args: call.arguments } }] })
+  params.priorToolCalls.forEach(({ call, result }, index) => {
+    contents.push({
+      role: 'model',
+      parts: [
+        { functionCall: { name: call.name, args: call.arguments }, thoughtSignature: thoughtSignatures[index] },
+      ],
+    })
     contents.push({
       role: 'user',
       parts: [{ functionResponse: { name: call.name, response: { output: result } } }],
@@ -36,20 +46,24 @@ export function createGeminiCallModel(
   toolSchemas: ToolSchema[] = AI_TOOL_SCHEMAS,
 ): CallModel {
   const client = new GoogleGenAI({ apiKey })
+  const thoughtSignatures: (string | undefined)[] = []
 
   return async (params: CallModelParams): Promise<ModelStep> => {
     const response = await client.models.generateContent({
       model,
-      contents: buildContents(params),
+      contents: buildContents(params, thoughtSignatures),
       config: {
         systemInstruction: SYSTEM_PROMPT,
         tools: [{ functionDeclarations: toGeminiTools(toolSchemas) }],
       },
     })
 
-    const toolCalls = (response.functionCalls ?? []).map((call) => ({
-      name: call.name as ToolName,
-      arguments: (call.args ?? {}) as Record<string, unknown>,
+    const functionCallParts = (response.candidates?.[0]?.content?.parts ?? []).filter((part) => part.functionCall)
+    functionCallParts.forEach((part) => thoughtSignatures.push(part.thoughtSignature))
+
+    const toolCalls = functionCallParts.map((part) => ({
+      name: part.functionCall!.name as ToolName,
+      arguments: (part.functionCall!.args ?? {}) as Record<string, unknown>,
     }))
 
     return {

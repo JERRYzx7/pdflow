@@ -13,7 +13,9 @@ describe('createGeminiCallModel', () => {
   it('parses a tool-call response into pending tool calls', async () => {
     generateContentMock.mockResolvedValueOnce({
       text: undefined,
-      functionCalls: [{ name: 'rotate_pages', args: { pageIds: ['a'], by: 90 } }],
+      candidates: [
+        { content: { parts: [{ functionCall: { name: 'rotate_pages', args: { pageIds: ['a'], by: 90 } } }] } },
+      ],
     })
 
     const callModel = createGeminiCallModel('gm-test')
@@ -21,6 +23,48 @@ describe('createGeminiCallModel', () => {
 
     expect(step.done).toBe(false)
     expect(step.toolCalls).toEqual([{ name: 'rotate_pages', arguments: { pageIds: ['a'], by: 90 } }])
+  })
+
+  it('replays a tool call\'s thought signature when the loop continues to a second step', async () => {
+    generateContentMock.mockResolvedValueOnce({
+      text: undefined,
+      candidates: [
+        {
+          content: {
+            parts: [
+              {
+                functionCall: { name: 'delete_pages', args: { pageIds: ['b'] } },
+                thoughtSignature: 'sig-abc',
+              },
+            ],
+          },
+        },
+      ],
+    })
+    generateContentMock.mockResolvedValueOnce({ text: '好的', candidates: [] })
+
+    const callModel = createGeminiCallModel('gm-test')
+    const first = await callModel({ pageSummary: [], userMessage: '刪掉第二頁', priorToolCalls: [] })
+    await callModel({
+      pageSummary: [],
+      userMessage: '刪掉第二頁',
+      priorToolCalls: [{ call: first.toolCalls[0], result: { ok: true } }],
+    })
+
+    const secondRequestArgs = generateContentMock.mock.calls.at(-1)?.[0]
+    expect(secondRequestArgs.contents).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          role: 'model',
+          parts: [
+            {
+              functionCall: { name: 'delete_pages', args: { pageIds: ['b'] } },
+              thoughtSignature: 'sig-abc',
+            },
+          ],
+        }),
+      ]),
+    )
   })
 
   it('treats a plain-text response with no tool calls as the final answer', async () => {
