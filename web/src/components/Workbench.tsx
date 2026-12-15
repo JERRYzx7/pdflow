@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAssistant } from '../ai/useAssistant'
+import type { FractionRect } from '../workbench/dropPosition'
 import { downloadBlob, downloadExportResult } from '../workbench/download'
 import { exportPagesAsImages } from '../workbench/radialImageExport'
 import { exportPagesAsPdf } from '../workbench/radialPdfExport'
@@ -27,6 +28,9 @@ export function Workbench() {
   const [isAssistantOpen, setIsAssistantOpen] = useState(false)
   const [isSignatureOpen, setIsSignatureOpen] = useState(false)
   const [pendingSignatureImage, setPendingSignatureImage] = useState<Uint8Array | null>(null)
+  const [pendingSignatureDrop, setPendingSignatureDrop] = useState<{ pageId: string; rect: FractionRect } | null>(
+    null,
+  )
   const wordAvailability = wordSectorAvailability(capabilities)
   const assistant = useAssistant({
     state: workbench.state,
@@ -103,6 +107,14 @@ export function Workbench() {
             stamps={previewPage ? workbench.state.stamps.filter((s) => s.pageId === previewPage.id) : []}
             onStampChange={workbench.updateStampRect}
             onStampRemove={workbench.removeStampById}
+            onSignatureDrop={(pageId, rect) => {
+              if (pendingSignatureImage) {
+                workbench.addStampToPage(pageId, pendingSignatureImage, rect)
+              } else {
+                setPendingSignatureDrop({ pageId, rect })
+                setIsSignatureOpen(true)
+              }
+            }}
           />
           <PageGrid
             state={workbench.state}
@@ -138,10 +150,14 @@ export function Workbench() {
 
       {isSignatureOpen && (
         <SignaturePanel
-          pages={workbench.state.pages}
           pendingImage={pendingSignatureImage}
           onPendingImageChange={setPendingSignatureImage}
-          onAddToPage={workbench.addStampToPage}
+          onComplete={(imageBytes) => {
+            if (pendingSignatureDrop) {
+              workbench.addStampToPage(pendingSignatureDrop.pageId, imageBytes, pendingSignatureDrop.rect)
+              setPendingSignatureDrop(null)
+            }
+          }}
           onClose={() => setIsSignatureOpen(false)}
         />
       )}

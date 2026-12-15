@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import SignaturePad from 'signature_pad'
-import type { Page } from '../core/types'
 import './signaturePanel.css'
 
 interface SignaturePanelProps {
-  pages: Page[]
   pendingImage: Uint8Array | null
   onPendingImageChange: (imageBytes: Uint8Array | null) => void
-  onAddToPage: (pageId: string, imageBytes: Uint8Array) => void
+  onComplete: (imageBytes: Uint8Array) => void
   onClose: () => void
 }
 
@@ -25,13 +23,7 @@ function dataUrlToBytes(dataUrl: string): Uint8Array {
   return bytes
 }
 
-export function SignaturePanel({
-  pages,
-  pendingImage,
-  onPendingImageChange,
-  onAddToPage,
-  onClose,
-}: SignaturePanelProps) {
+export function SignaturePanel({ pendingImage, onPendingImageChange, onComplete, onClose }: SignaturePanelProps) {
   const [mode, setMode] = useState<Mode>('draw')
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const padRef = useRef<SignaturePad | null>(null)
@@ -67,19 +59,18 @@ export function SignaturePanel({
   function handleDoneDraw() {
     const pad = padRef.current
     if (!pad || pad.isEmpty()) return
-    onPendingImageChange(dataUrlToBytes(pad.toDataURL('image/png')))
+    const bytes = dataUrlToBytes(pad.toDataURL('image/png'))
+    onPendingImageChange(bytes)
+    onComplete(bytes)
   }
 
   async function handleUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    onPendingImageChange(await fileToBytes(file))
-  }
-
-  function handlePickPage(pageId: string) {
-    if (!pendingImage) return
-    onAddToPage(pageId, pendingImage)
+    const bytes = await fileToBytes(file)
+    onPendingImageChange(bytes)
+    onComplete(bytes)
   }
 
   return (
@@ -122,20 +113,7 @@ export function SignaturePanel({
         <div className="signature-panel__pending">
           <p>預覽：</p>
           <img src={pendingPreviewUrl} alt="待加入的簽名" />
-          {pages.length === 0 ? (
-            <p>還沒有頁面可以加入。</p>
-          ) : (
-            <>
-              <p>點選要加入簽名的頁面：</p>
-              <div className="signature-panel__page-list">
-                {pages.map((page, index) => (
-                  <button key={page.id} type="button" onClick={() => handlePickPage(page.id)}>
-                    第 {index + 1} 頁
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
+          <p>把放大預覽上方的簽名圖示拖到頁面上想要的位置。</p>
         </div>
       )}
     </div>

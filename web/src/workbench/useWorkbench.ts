@@ -92,15 +92,12 @@ export function useWorkbench() {
   )
 
   const addStampToPage = useCallback(
-    (pageId: string, imageBytes: Uint8Array) => {
+    (pageId: string, imageBytes: Uint8Array, rect: { x: number; y: number; width: number; height: number }) => {
       const stamp: Stamp = {
         id: createStampId(),
         pageId,
         imageBytes,
-        x: 0.55,
-        y: 0.8,
-        width: 0.35,
-        height: 0.15,
+        ...rect,
       }
       applyReducer((s) => addStamp(s, stamp))
     },
