@@ -1,4 +1,4 @@
-import { GoogleGenAI, type Content, type FunctionDeclaration } from '@google/genai'
+import { GoogleGenAI, type Content, type FunctionDeclaration, type Part } from '@google/genai'
 import { AI_TOOL_SCHEMAS, type ToolSchema, type ToolName } from '../core/aiTools'
 import type { CallModel, CallModelParams, ModelStep } from './assistantLoop'
 
@@ -16,26 +16,32 @@ function toGeminiTools(toolSchemas: ToolSchema[]): FunctionDeclaration[] {
   }))
 }
 
-// Gemini's "thinking" models attach a thoughtSignature to each functionCall part and
-// require it echoed back unchanged when that call is replayed in later turns of the same
-// loop, or the API rejects the request. It's only available via the raw response parts
-// (not the response.functionCalls convenience getter), so callers must capture and pass
-// it back in alongside each prior tool call, indexed the same way priorToolCalls grows.
-function buildContents(params: CallModelParams, thoughtSignatures: (string | undefined)[]): Content[] {
+interface RecordedStep {
+  parts: Part[]
+  callCount: number
+}
+
+// Gemini's "thinking" models attach a thoughtSignature to parts of a tool-calling turn
+// (sometimes on a thought-only part, sometimes on the functionCall part itself) and
+// require the whole turn echoed back byte-for-byte when it's replayed later in the same
+// loop, or the API 400s. So each step's raw response parts are kept verbatim rather than
+// reconstructed, and replayed grouped exactly as they came back: one model turn per step
+// (which may hold several functionCall parts if the model batched them), followed by one
+// user turn holding a matching functionResponse part per call, in order.
+function buildContents(params: CallModelParams, steps: RecordedStep[]): Content[] {
   const contents: Content[] = [{ role: 'user', parts: [{ text: params.userMessage }] }]
 
-  params.priorToolCalls.forEach(({ call, result }, index) => {
-    contents.push({
-      role: 'model',
-      parts: [
-        { functionCall: { name: call.name, args: call.arguments }, thoughtSignature: thoughtSignatures[index] },
-      ],
-    })
-    contents.push({
-      role: 'user',
-      parts: [{ functionResponse: { name: call.name, response: { output: result } } }],
-    })
-  })
+  let callIndex = 0
+  for (const step of steps) {
+    contents.push({ role: 'model', parts: step.parts })
+    const responseParts: Part[] = []
+    for (let i = 0; i < step.callCount; i++) {
+      const { call, result } = params.priorToolCalls[callIndex]
+      responseParts.push({ functionResponse: { name: call.name, response: { output: result } } })
+      callIndex++
+    }
+    contents.push({ role: 'user', parts: responseParts })
+  }
 
   return contents
 }
@@ -46,20 +52,23 @@ export function createGeminiCallModel(
   toolSchemas: ToolSchema[] = AI_TOOL_SCHEMAS,
 ): CallModel {
   const client = new GoogleGenAI({ apiKey })
-  const thoughtSignatures: (string | undefined)[] = []
+  const steps: RecordedStep[] = []
 
   return async (params: CallModelParams): Promise<ModelStep> => {
     const response = await client.models.generateContent({
       model,
-      contents: buildContents(params, thoughtSignatures),
+      contents: buildContents(params, steps),
       config: {
         systemInstruction: SYSTEM_PROMPT,
         tools: [{ functionDeclarations: toGeminiTools(toolSchemas) }],
       },
     })
 
-    const functionCallParts = (response.candidates?.[0]?.content?.parts ?? []).filter((part) => part.functionCall)
-    functionCallParts.forEach((part) => thoughtSignatures.push(part.thoughtSignature))
+    const parts = response.candidates?.[0]?.content?.parts ?? []
+    const functionCallParts = parts.filter((part) => part.functionCall)
+    if (functionCallParts.length > 0) {
+      steps.push({ parts, callCount: functionCallParts.length })
+    }
 
     const toolCalls = functionCallParts.map((part) => ({
       name: part.functionCall!.name as ToolName,

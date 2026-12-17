@@ -25,22 +25,15 @@ describe('createGeminiCallModel', () => {
     expect(step.toolCalls).toEqual([{ name: 'rotate_pages', arguments: { pageIds: ['a'], by: 90 } }])
   })
 
-  it('replays a tool call\'s thought signature when the loop continues to a second step', async () => {
-    generateContentMock.mockResolvedValueOnce({
-      text: undefined,
-      candidates: [
-        {
-          content: {
-            parts: [
-              {
-                functionCall: { name: 'delete_pages', args: { pageIds: ['b'] } },
-                thoughtSignature: 'sig-abc',
-              },
-            ],
-          },
-        },
-      ],
-    })
+  it('replays a step\'s response parts verbatim, including a thought-only part with no functionCall', async () => {
+    const firstResponseParts = [
+      { thought: true, thoughtSignature: 'sig-thought', text: '我先看看要刪哪些頁。' },
+      {
+        functionCall: { name: 'delete_pages', args: { pageIds: ['b'] } },
+        thoughtSignature: 'sig-call',
+      },
+    ]
+    generateContentMock.mockResolvedValueOnce({ text: undefined, candidates: [{ content: { parts: firstResponseParts } }] })
     generateContentMock.mockResolvedValueOnce({ text: '好的', candidates: [] })
 
     const callModel = createGeminiCallModel('gm-test')
@@ -54,13 +47,41 @@ describe('createGeminiCallModel', () => {
     const secondRequestArgs = generateContentMock.mock.calls.at(-1)?.[0]
     expect(secondRequestArgs.contents).toEqual(
       expect.arrayContaining([
+        expect.objectContaining({ role: 'model', parts: firstResponseParts }),
+      ]),
+    )
+  })
+
+  it('groups multiple tool calls from the same step into one model turn and one grouped response turn', async () => {
+    const firstResponseParts = [
+      { functionCall: { name: 'delete_pages', args: { pageIds: ['b'] } } },
+      { functionCall: { name: 'rotate_pages', args: { pageIds: ['c'], by: 90 } } },
+    ]
+    generateContentMock.mockResolvedValueOnce({ text: undefined, candidates: [{ content: { parts: firstResponseParts } }] })
+    generateContentMock.mockResolvedValueOnce({ text: '好的', candidates: [] })
+
+    const callModel = createGeminiCallModel('gm-test')
+    const first = await callModel({ pageSummary: [], userMessage: '刪掉第二頁並旋轉第三頁', priorToolCalls: [] })
+    expect(first.toolCalls).toHaveLength(2)
+
+    await callModel({
+      pageSummary: [],
+      userMessage: '刪掉第二頁並旋轉第三頁',
+      priorToolCalls: [
+        { call: first.toolCalls[0], result: { ok: true } },
+        { call: first.toolCalls[1], result: { ok: true } },
+      ],
+    })
+
+    const secondRequestArgs = generateContentMock.mock.calls.at(-1)?.[0]
+    expect(secondRequestArgs.contents).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ role: 'model', parts: firstResponseParts }),
         expect.objectContaining({
-          role: 'model',
+          role: 'user',
           parts: [
-            {
-              functionCall: { name: 'delete_pages', args: { pageIds: ['b'] } },
-              thoughtSignature: 'sig-abc',
-            },
+            { functionResponse: { name: 'delete_pages', response: { output: { ok: true } } } },
+            { functionResponse: { name: 'rotate_pages', response: { output: { ok: true } } } },
           ],
         }),
       ]),
@@ -74,31 +95,6 @@ describe('createGeminiCallModel', () => {
     const step = await callModel({ pageSummary: [], userMessage: '謝謝', priorToolCalls: [] })
 
     expect(step).toEqual({ assistantText: '完成了。', toolCalls: [], done: true })
-  })
-
-  it('replays prior tool calls as model/user content turns', async () => {
-    generateContentMock.mockResolvedValueOnce({ text: '好的', functionCalls: undefined })
-
-    const callModel = createGeminiCallModel('gm-test')
-    await callModel({
-      pageSummary: [],
-      userMessage: '刪掉第二頁',
-      priorToolCalls: [{ call: { name: 'delete_pages', arguments: { pageIds: ['b'] } }, result: { ok: true } }],
-    })
-
-    const requestArgs = generateContentMock.mock.calls.at(-1)?.[0]
-    expect(requestArgs.contents).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          role: 'model',
-          parts: [{ functionCall: { name: 'delete_pages', args: { pageIds: ['b'] } } }],
-        }),
-        expect.objectContaining({
-          role: 'user',
-          parts: [{ functionResponse: { name: 'delete_pages', response: { output: { ok: true } } } }],
-        }),
-      ]),
-    )
   })
 
   it('only offers the given tool schemas to the model when a restricted set is passed', async () => {
